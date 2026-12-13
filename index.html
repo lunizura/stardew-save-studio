@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stardew Save Studio — in-browser Stardew Valley save editor</title>
+<meta name="description" content="Edit your Stardew Valley save entirely in your browser. Farmer, skills, professions, relationships, inventory, farm and more. Your save file never leaves your device.">
+<style>
+:root{
+  --bg:#14100c; --panel:#1e1812; --panel2:#28201a; --line:#3a2f24;
+  --text:#f2e8d8; --muted:#b8a88f; --accent:#e8a33d; --accent2:#7fb069;
+  --danger:#d1603d; --heart:#e5637c; --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#2c2114,var(--bg));color:var(--text);
+  font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+body.dragging{outline:3px dashed var(--accent);outline-offset:-12px}
+a{color:var(--accent)}
+header{padding:28px 24px 8px;max-width:1180px;margin:auto}
+h1{margin:0;font-size:34px;letter-spacing:.3px}
+h1 .star{color:var(--accent)}
+.tagline{color:var(--muted);margin:6px 0 0;max-width:720px}
+main{max-width:1180px;margin:auto;padding:16px 24px 60px}
+.drop{border:2px dashed var(--line);border-radius:var(--radius);padding:44px 24px;text-align:center;background:var(--panel)}
+.drop strong{font-size:19px}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;
+  padding:8px 14px;cursor:pointer;font:inherit}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#1c130a;font-weight:650;border-color:transparent}
+.btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.features{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:22px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.card h3{margin:0 0 6px}.card p{margin:0;color:var(--muted)}
+.card ul{margin:8px 0 0;padding-left:18px;color:var(--muted)}
+code{background:var(--panel2);padding:1px 6px;border-radius:5px}
+#app{display:none;grid-template-columns:210px 1fr;gap:20px;align-items:start}
+.sidebar{position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.sidebar h2{font-size:17px;margin:0 0 2px}
+#save-meta{color:var(--muted);font-size:13px;margin:0 0 12px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{text-align:left;background:none;border:0;color:var(--text);padding:9px 11px;border-radius:8px;cursor:pointer;font:inherit}
+.nav button:hover{background:var(--panel2)}
+.nav button.active{background:var(--accent);color:#1c130a;font-weight:650}
+.nav small{float:right;opacity:.6}
+.chrome{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+#diff-count{color:var(--accent2);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-height:60vh}
+.panel h2{margin-top:0}.panel h3{margin:26px 0 8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field span{color:var(--muted);font-size:13px}
+.field small,.hint{color:var(--muted);font-size:13px}
+input,select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.warn{border-left:4px solid var(--accent);background:var(--panel2);padding:9px 12px;border-radius:6px;margin:0 0 8px}
+.warn.error{border-color:var(--danger)}.warn.info{border-color:var(--accent2)}
+.skill{border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:0 0 12px;background:var(--panel2)}
+.skill-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.skill-head .lvl{color:var(--accent);font-weight:700}
+.bar{flex:1;min-width:120px;height:10px;background:var(--bg);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.skill input[type=number]{width:96px}
+.prof{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.prof span{color:var(--muted);font-weight:650}.prof small{color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;color:var(--muted);font-size:13px;padding:8px;border-bottom:1px solid var(--line)}
+.tbl td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl td small{display:block;color:var(--muted)}
+.tbl input[type=number]{width:92px}
+.hearts{color:var(--heart);letter-spacing:1px;white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.slot{border:1px solid var(--line);border-radius:var(--radius);padding:12px;background:var(--panel2);
+  display:flex;flex-direction:column;gap:7px}
+.slot small{color:var(--muted)}
+.slot.empty{align-items:center;justify-content:center;color:var(--muted);min-height:118px}
+.slot input[type=number]{width:80px}
+.item-results{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;
+  padding:6px 12px;cursor:pointer;font:inherit}
+.chip:hover{border-color:var(--accent2)}
+.chip small{color:var(--muted)}
+.mono{font-family:ui-monospace,monospace;font-size:13px;word-break:break-word}
+.steps li{margin:6px 0}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--panel2);
+  border:1px solid var(--accent2);color:var(--text);padding:11px 18px;border-radius:10px;opacity:0;
+  pointer-events:none;transition:.25s;z-index:9;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{border-color:var(--danger)}
+footer{max-width:1180px;margin:auto;padding:0 24px 40px;color:var(--muted);font-size:13px}
+@media(max-width:760px){#app{grid-template-columns:1fr}.sidebar{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="star">★</span> Stardew Save Studio</h1>
+  <p class="tagline">Edit your Stardew Valley save entirely in your browser — farmer, skills,
+  professions, relationships, inventory, farm and more. Your save file never leaves this device.</p>
+</header>
+<main>
+  <section id="landing">
+    <div class="drop">
+      <strong>Drop your save file here</strong>
+      <p class="hint">The main file (named like <code>Robin_123456789</code>, no extension) and optionally
+      <code>SaveGameInfo</code> from the same folder — drop both together.</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn primary" id="btn-open">Choose save file…</button>
+        <button class="btn" id="btn-sample">Try the sample save</button>
+      </div>
+      <input type="file" id="file-input" multiple hidden>
+    </div>
+    <div class="features">
+      <div class="card"><h3>Round-trip safe</h3><p>Unknown and modded nodes are preserved untouched.
+        Only the fields you edit change, with a diff review and one-click backup before export.</p></div>
+      <div class="card"><h3>Private by design</h3><p>Zero backend, zero uploads, zero tracking.
+        Parsing and editing happen locally in this tab.</p></div>
+      <div class="card"><h3>Where are my saves?</h3><p>
+        Windows: <code>%appdata%\StardewValley\Saves</code><br>
+        macOS / Linux: <code>~/.config/StardewValley/Saves</code></p></div>
+      <div class="card"><h3>Undo everything</h3><p>Every edit is undoable (Ctrl+Z) until you export.
+        Validation warnings flag risky values before they reach your farm.</p></div>
+    </div>
+  </section>
+
+  <section id="app">
+    <aside class="sidebar">
+      <h2 id="save-title">Save</h2>
+      <p id="save-meta"></p>
+      <nav class="nav">
+        <button data-section="farmer">Farmer <small>Alt+1</small></button>
+        <button data-section="skills">Skills <small>Alt+2</small></button>
+        <button data-section="relationships">Relationships <small>Alt+3</small></button>
+        <button data-section="inventory">Inventory <small>Alt+4</small></button>
+        <button data-section="farm">Farm &amp; world <small>Alt+5</small></button>
+        <button data-section="progress">Progress <small>Alt+6</small></button>
+        <button data-section="export">Review &amp; export <small>Alt+7</small></button>
+      </nav>
+      <div class="chrome">
+        <button class="btn" id="btn-undo">↩ Undo</button>
+        <button class="btn" id="btn-redo">↪ Redo</button>
+        <span id="diff-count">no changes</span>
+      </div>
+      <div class="chrome">
+        <button class="btn" id="btn-sample2">Reload sample</button>
+      </div>
+    </aside>
+    <div class="panel">
+      <div id="warnings"></div>
+      <div id="section"></div>
+    </div>
+  </section>
+</main>
+<footer>Fan-made tool, not affiliated with ConcernedApe. Always keep a backup of your save folder.
+Shortcuts: Ctrl+Z / Ctrl+Y undo/redo · / search · Alt+1–7 sections.</footer>
+<div class="toast" id="toast"></div>
+<script>
+
+// ---- src/xml.mjs ----
+// Minimal XML parser/serializer built for save-file round-trip fidelity.
+// Preserves: element order, attributes (order + values), text content,
+// comments, CDATA, processing instructions, and unknown elements.
+// Stardew saves are machine-generated XML with no mixed content of note,
+// so a simple tree model round-trips them faithfully.
+
+class XmlNode {
+  constructor(tag) {
+    this.tag = tag; // element name, or '#text' | '#comment' | '#cdata' | '#pi' | '#decl'
+    this.attrs = []; // [{name, value}]
+    this.children = []; // XmlNode[]
+    this.text = ""; // for #text/#comment/#cdata/#pi/#decl
+  }
+  get isElement() { return !this.tag.startsWith("#"); }
+  attr(name) {
+    const a = this.attrs.find((x) => x.name === name);
+    return a ? a.value : null;
+  }
+  setAttr(name, value) {
+    const a = this.attrs.find((x) => x.name === name);
+    if (a) a.value = String(value);
+    else this.attrs.push({ name, value: String(value) });
+  }
+  child(tag) { return this.children.find((c) => c.tag === tag) || null; }
+  childrenNamed(tag) { return this.children.filter((c) => c.tag === tag); }
+  // Text of a leaf element (concatenated #text children, entity-decoded).
+  get textContent() {
+    return this.children.filter((c) => c.tag === "#text").map((c) => c.text).join("");
+  }
+  setText(value) {
+    this.children = this.children.filter((c) => c.tag !== "#text");
+    if (value !== "" && value !== null && value !== undefined) {
+      const t = new XmlNode("#text");
+      t.text = String(value);
+      this.children.push(t);
+    }
+  }
+  // Navigate/create path of child elements, e.g. ensurePath(['player','money'])
+  ensurePath(tags) {
+    let node = this;
+    for (const tag of tags) {
+      let next = node.child(tag);
+      if (!next) { next = new XmlNode(tag); node.children.push(next); }
+      node = next;
+    }
+    return node;
+  }
+  findPath(tags) {
+    let node = this;
+    for (const tag of tags) {
+      node = node ? node.child(tag) : null;
+      if (!node) return null;
+    }
+    return node;
+  }
+  clone() {
+    const n = new XmlNode(this.tag);
+    n.attrs = this.attrs.map((a) => ({ ...a }));
+    n.text = this.text;
+    n.children = this.children.map((c) => c.clone());
+    return n;
+  }
+}
+
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+function decodeEntities(s) {
+  return s.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (m, body) => {
+    if (body.startsWith("#x")) return String.fromCodePoint(parseInt(body.slice(2), 16));
+    if (body.startsWith("#")) return String.fromCodePoint(parseInt(body.slice(1), 10));
+    return ENTITIES[body] ?? m;
+  });
+}
+function encodeText(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function encodeAttr(s) {
+  return encodeText(s).replace(/"/g, "&quot;");
+}
+
+function parseXml(input) {
+  if (typeof input !== "string") throw new Error("parseXml expects a string");
+  // Strip BOM; remember it so serialize can restore.
+  let bom = false;
+  if (input.charCodeAt(0) === 0xfeff) { bom = true; input = input.slice(1); }
+  const doc = new XmlNode("#document");
+  doc.bom = bom;
+  const stack = [doc];
+  let i = 0;
+  const n = input.length;
+  const top = () => stack[stack.length - 1];
+  const pushText = (raw) => {
+    if (!raw) return;
+    const t = new XmlNode("#text");
+    t.text = decodeEntities(raw);
+    top().children.push(t);
+  };
+  while (i < n) {
+    const lt = input.indexOf("<", i);
+    if (lt === -1) { pushText(input.slice(i)); break; }
+    if (lt > i) pushText(input.slice(i, lt));
+    if (input.startsWith("<!--", lt)) {
+      const end = input.indexOf("-->", lt + 4);
+      if (end === -1) throw new Error("Unterminated comment");
+      const c = new XmlNode("#comment");
+      c.text = input.slice(lt + 4, end);
+      top().children.push(c);
+      i = end + 3;
+    } else if (input.startsWith("<![CDATA[", lt)) {
+      const end = input.indexOf("]]>", lt + 9);
+      if (end === -1) throw new Error("Unterminated CDATA");
+      const c = new XmlNode("#cdata");
+      c.text = input.slice(lt + 9, end);
+      top().children.push(c);
+      i = end + 3;
+    } else if (input.startsWith("<?", lt)) {
+      const end = input.indexOf("?>", lt + 2);
+      if (end === -1) throw new Error("Unterminated processing instruction");
+      const body = input.slice(lt + 2, end);
+      const c = new XmlNode(body.startsWith("xml ") || body === "xml" ? "#decl" : "#pi");
+      c.text = body;
+      top().children.push(c);
+      i = end + 2;
+    } else if (input.startsWith("<!", lt)) {
+      // DOCTYPE or other declaration: capture to matching '>' (no internal subset support needed for saves)
+      const end = input.indexOf(">", lt + 2);
+      if (end === -1) throw new Error("Unterminated declaration");
+      const c = new XmlNode("#doctype");
+      c.text = input.slice(lt + 2, end);
+      top().children.push(c);
+      i = end + 1;
+    } else if (input.startsWith("</", lt)) {
+      const end = input.indexOf(">", lt + 2);
+      if (end === -1) throw new Error("Unterminated closing tag");
+      const tag = input.slice(lt + 2, end).trim();
+      if (stack.length === 1) throw new Error(`Unexpected closing tag </${tag}>`);
+      const node = stack.pop();
+      if (node.tag !== tag) throw new Error(`Mismatched closing tag: expected </${node.tag}>, got </${tag}>`);
+      i = end + 1;
+    } else {
+      // Opening tag: find '>' respecting quoted attribute values.
+      let j = lt + 1, quote = null;
+      while (j < n) {
+        const ch = input[j];
+        if (quote) { if (ch === quote) quote = null; }
+        else if (ch === '"' || ch === "'") quote = ch;
+        else if (ch === ">") break;
+        j++;
+      }
+      if (j >= n) throw new Error("Unterminated opening tag");
+      let inner = input.slice(lt + 1, j);
+      const selfClosing = /\/\s*$/.test(inner);
+      if (selfClosing) inner = inner.replace(/\/\s*$/, "");
+      const m = inner.match(/^([^\s/>]+)([\s\S]*)$/);
+      if (!m) throw new Error(`Bad tag at offset ${lt}`);
+      const node = new XmlNode(m[1]);
+      const attrRe = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+      let am;
+      while ((am = attrRe.exec(m[2])) !== null) {
+        node.attrs.push({ name: am[1], value: decodeEntities(am[2] ?? am[3] ?? "") });
+      }
+      top().children.push(node);
+      if (!selfClosing) stack.push(node);
+      i = j + 1;
+    }
+  }
+  if (stack.length !== 1) throw new Error(`Unclosed element <${top().tag}>`);
+  doc.root = doc.children.find((c) => c.isElement) || null;
+  if (!doc.root) throw new Error("No root element found — is this a Stardew save file?");
+  return doc;
+}
+
+function serializeNode(node) {
+  switch (node.tag) {
+    case "#document": return (node.bom ? "\ufeff" : "") + node.children.map(serializeNode).join("");
+    case "#text": return encodeText(node.text);
+    case "#comment": return `<!--${node.text}-->`;
+    case "#cdata": return `<![CDATA[${node.text}]]>`;
+    case "#decl": case "#pi": return `<?${node.text}?>`;
+    case "#doctype": return `<!${node.text}>`;
+    default: {
+      const attrs = node.attrs.map((a) => ` ${a.name}="${encodeAttr(a.value)}"`).join("");
+      if (node.children.length === 0) return `<${node.tag}${attrs} />`;
+      return `<${node.tag}${attrs}>${node.children.map(serializeNode).join("")}</${node.tag}>`;
+    }
+  }
+}
+
+function serializeXml(doc) { return serializeNode(doc); }
+
+// ---- src/core.mjs ----
+// Pure game-math logic, shared by the browser app and node tests.
+
+const XP_THRESHOLDS = [0, 100, 380, 770, 1300, 2150, 3300, 4800, 6900, 10000, 15000];
+const MAX_LEVEL = 10;
+
+function levelFromXp(xp) {
+  let level = 0;
+  for (let i = 0; i < XP_THRESHOLDS.length; i++) {
+    if (xp >= XP_THRESHOLDS[i]) level = i;
+  }
+  return Math.min(level, MAX_LEVEL);
+}
+function xpForLevel(level) {
+  return XP_THRESHOLDS[Math.max(0, Math.min(level, MAX_LEVEL))];
+}
+// Progress 0..1 toward next level (1 at max).
+function levelProgress(xp) {
+  const level = levelFromXp(xp);
+  if (level >= MAX_LEVEL) return 1;
+  const cur = XP_THRESHOLDS[level], next = XP_THRESHOLDS[level + 1];
+  return Math.max(0, Math.min(1, (xp - cur) / (next - cur)));
+}
+
+const POINTS_PER_HEART = 250;
+function heartsFromPoints(points) {
+  return Math.max(0, Math.floor(points / POINTS_PER_HEART));
+}
+function pointsForHearts(hearts) { return hearts * POINTS_PER_HEART; }
+function maxHeartsFor(npc, status) {
+  if (status === "Married" || status === "Roommate") return 14;
+  if (npc && npc.marriageCandidate) return status === "Dating" ? 10 : 8;
+  return 10;
+}
+
+const SKILLS = [
+  { key: "farming", name: "Farming", xpIndex: 0, levelField: "farmingLevel" },
+  { key: "fishing", name: "Fishing", xpIndex: 1, levelField: "fishingLevel" },
+  { key: "foraging", name: "Foraging", xpIndex: 2, levelField: "foragingLevel" },
+  { key: "mining", name: "Mining", xpIndex: 3, levelField: "miningLevel" },
+  { key: "combat", name: "Combat", xpIndex: 4, levelField: "combatLevel" },
+  { key: "luck", name: "Luck", xpIndex: 5, levelField: "luckLevel", hidden: true },
+];
+
+const SEASONS = ["spring", "summer", "fall", "winter"];
+const WEATHERS = [
+  { id: "Sun", name: "Sunny" }, { id: "Rain", name: "Rain" },
+  { id: "Storm", name: "Storm" }, { id: "Wind", name: "Windy" },
+  { id: "Snow", name: "Snow" }, { id: "Festival", name: "Festival" },
+  { id: "Wedding", name: "Wedding" }, { id: "GreenRain", name: "Green Rain" },
+];
+const FARM_TYPES = [
+  "Standard", "Riverland", "Forest", "Hill-top", "Wilderness",
+  "Four Corners", "Beach", "Meadowlands",
+];
+
+function formatMoney(n) {
+  return Number(n || 0).toLocaleString("en-US") + "g";
+}
+function clampInt(v, min, max) {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n)) return min;
+  return Math.max(min, Math.min(max, n));
+}
+
+// Validation warnings for a plain-object snapshot of editable fields.
+function validateSave(s) {
+  const warnings = [];
+  if (s.money < 0) warnings.push({ level: "error", message: "Money is negative — the game may behave oddly." });
+  if (s.money > 999999999) warnings.push({ level: "warn", message: "Money is above 999,999,999g, beyond what the HUD displays cleanly." });
+  if (s.totalMoneyEarned < s.money) warnings.push({ level: "warn", message: "Total money earned is less than current money — achievement tracking may look inconsistent." });
+  if (s.dayOfMonth < 1 || s.dayOfMonth > 28) warnings.push({ level: "error", message: "Day of month must be 1–28." });
+  if (s.year < 1) warnings.push({ level: "error", message: "Year must be at least 1." });
+  if (s.maxHealth < 1) warnings.push({ level: "error", message: "Max health must be at least 1." });
+  if (s.maxStamina < 1) warnings.push({ level: "error", message: "Max energy must be at least 1." });
+  for (const skill of SKILLS) {
+    const xp = s.xp?.[skill.key];
+    if (xp !== undefined && xp < 0) warnings.push({ level: "error", message: `${skill.name} XP is negative.` });
+    if (xp !== undefined && xp > XP_THRESHOLDS[MAX_LEVEL]) warnings.push({ level: "info", message: `${skill.name} XP exceeds level 10 threshold (harmless; level stays 10).` });
+  }
+  return warnings;
+}
+
+// ---- src/data.mjs ----
+// Game data tables (Stardew Valley 1.6). Sources: official wiki + item-ID
+// references cross-checked 2026-12-12. Item IDs are qualified "(O)nnn";
+// the unqualified form is stored in saves. Quality: 0 normal, 1 silver,
+// 2 gold, 4 iridium (no 3).
+
+const NPCS = [
+  ["Abigail","Fall",13,true],["Alex","Summer",13,true],["Caroline","Winter",7,false],
+  ["Clint","Winter",26,false],["Demetrius","Summer",19,false],["Dwarf","Summer",22,false],
+  ["Elliott","Fall",5,true],["Emily","Spring",27,true],["Evelyn","Winter",20,false],
+  ["George","Fall",24,false],["Gus","Summer",8,false],["Haley","Spring",14,true],
+  ["Harvey","Winter",14,true],["Jas","Summer",4,false],["Jodi","Fall",11,false],
+  ["Kent","Spring",4,false],["Krobus","Winter",1,false],["Leah","Winter",23,true],
+  ["Leo","Summer",26,false],["Lewis","Spring",7,false],["Linus","Winter",3,false],
+  ["Marnie","Fall",18,false],["Maru","Summer",10,true],["Pam","Spring",18,false],
+  ["Penny","Fall",2,true],["Pierre","Spring",26,false],["Robin","Fall",21,false],
+  ["Sam","Summer",17,true],["Sandy","Fall",15,false],["Sebastian","Winter",10,true],
+  ["Shane","Spring",20,true],["Vincent","Spring",10,false],["Willy","Summer",24,false],
+  ["Wizard","Winter",17,false],
+].map(([name, birthdaySeason, birthdayDay, marriageCandidate]) =>
+  ({ name, birthdaySeason, birthdayDay, marriageCandidate }));
+
+// [qualifiedId, name, category, qualityNormallyOccurs]
+const ITEMS = [
+  ["(O)24","Parsnip","crop",true],["(O)188","Green Bean","crop",true],["(O)190","Cauliflower","crop",true],
+  ["(O)192","Potato","crop",true],["(O)248","Garlic","crop",true],["(O)250","Kale","crop",true],
+  ["(O)400","Strawberry","crop",true],["(O)254","Melon","crop",true],["(O)256","Tomato","crop",true],
+  ["(O)258","Blueberry","crop",true],["(O)260","Hot Pepper","crop",true],["(O)266","Red Cabbage","crop",true],
+  ["(O)268","Starfruit","crop",true],["(O)270","Corn","crop",true],["(O)272","Eggplant","crop",true],
+  ["(O)276","Pumpkin","crop",true],["(O)280","Yam","crop",true],["(O)282","Cranberries","crop",true],
+  ["(O)284","Beet","crop",true],["(O)300","Amaranth","crop",true],["(O)398","Grape","crop",true],
+  ["(O)454","Ancient Fruit","crop",true],["(O)417","Sweet Gem Berry","crop",true],["(O)832","Pineapple","crop",true],
+  ["(O)262","Wheat","crop",true],["(O)304","Hops","crop",true],
+  ["(O)613","Apple","fruit",true],["(O)634","Apricot","fruit",true],["(O)635","Orange","fruit",true],
+  ["(O)636","Peach","fruit",true],["(O)637","Pomegranate","fruit",true],["(O)638","Cherry","fruit",true],
+  ["(O)91","Banana","fruit",true],["(O)834","Mango","fruit",true],
+  ["(O)306","Mayonnaise","artisan",true],["(O)307","Duck Mayonnaise","artisan",true],
+  ["(O)308","Void Mayonnaise","artisan",false],["(O)340","Honey","artisan",true],
+  ["(O)342","Pickles","artisan",false],["(O)344","Jelly","artisan",false],["(O)346","Beer","artisan",true],
+  ["(O)348","Wine","artisan",true],["(O)350","Juice","artisan",false],["(O)303","Pale Ale","artisan",true],
+  ["(O)459","Mead","artisan",true],["(O)424","Cheese","artisan",true],["(O)426","Goat Cheese","artisan",true],
+  ["(O)428","Cloth","artisan",false],["(O)432","Truffle Oil","artisan",false],["(O)395","Coffee","artisan",false],
+  ["(O)253","Triple Shot Espresso","artisan",false],["(O)445","Caviar","artisan",false],
+  ["(O)388","Wood","resource",false],["(O)390","Stone","resource",false],["(O)709","Hardwood","resource",false],
+  ["(O)330","Clay","resource",false],["(O)382","Coal","resource",false],["(O)378","Copper Ore","resource",false],
+  ["(O)380","Iron Ore","resource",false],["(O)384","Gold Ore","resource",false],["(O)386","Iridium Ore","resource",false],
+  ["(O)909","Radioactive Ore","resource",false],["(O)334","Copper Bar","resource",false],
+  ["(O)335","Iron Bar","resource",false],["(O)336","Gold Bar","resource",false],["(O)337","Iridium Bar","resource",false],
+  ["(O)910","Radioactive Bar","resource",false],["(O)338","Refined Quartz","resource",false],
+  ["(O)92","Sap","resource",false],["(O)771","Fiber","resource",false],["(O)178","Hay","resource",false],
+  ["(O)787","Battery Pack","resource",false],
+  ["(O)128","Pufferfish","fish",true],["(O)136","Largemouth Bass","fish",true],["(O)138","Rainbow Trout","fish",true],
+  ["(O)139","Salmon","fish",true],["(O)140","Walleye","fish",true],["(O)143","Catfish","fish",true],
+  ["(O)145","Sunfish","fish",true],["(O)148","Eel","fish",true],["(O)149","Octopus","fish",true],
+  ["(O)150","Red Snapper","fish",true],["(O)151","Squid","fish",true],["(O)154","Sea Cucumber","fish",true],
+  ["(O)155","Super Cucumber","fish",true],["(O)156","Ghostfish","fish",true],["(O)164","Sandfish","fish",true],
+  ["(O)698","Sturgeon","fish",true],["(O)699","Tiger Trout","fish",true],["(O)700","Bullhead","fish",true],
+  ["(O)701","Tilapia","fish",true],["(O)702","Chub","fish",true],["(O)706","Shad","fish",true],
+  ["(O)708","Halibut","fish",true],["(O)267","Flounder","fish",true],["(O)795","Void Salmon","fish",true],
+  ["(O)16","Wild Horseradish","forage",true],["(O)18","Daffodil","forage",true],["(O)20","Leek","forage",true],
+  ["(O)22","Dandelion","forage",true],["(O)78","Cave Carrot","forage",true],["(O)88","Coconut","forage",true],
+  ["(O)90","Cactus Fruit","forage",true],["(O)396","Spice Berry","forage",true],["(O)399","Spring Onion","forage",true],
+  ["(O)404","Common Mushroom","forage",true],["(O)406","Wild Plum","forage",true],["(O)408","Hazelnut","forage",true],
+  ["(O)410","Blackberry","forage",true],["(O)412","Winter Root","forage",true],["(O)414","Crystal Fruit","forage",true],
+  ["(O)416","Snow Yam","forage",true],["(O)418","Crocus","forage",true],["(O)422","Purple Mushroom","forage",true],
+  ["(O)60","Emerald","mineral",false],["(O)64","Ruby","mineral",false],["(O)66","Amethyst","mineral",false],
+  ["(O)70","Jade","mineral",false],["(O)72","Diamond","mineral",false],["(O)74","Prismatic Shard","mineral",false],
+  ["(O)80","Quartz","mineral",false],["(O)82","Fire Quartz","mineral",false],["(O)84","Frozen Tear","mineral",false],
+  ["(O)86","Earth Crystal","mineral",false],["(O)536","Frozen Geode","mineral",false],
+  ["(O)537","Magma Geode","mineral",false],["(O)749","Omni Geode","mineral",false],["(O)535","Geode","mineral",false],
+  ["(O)194","Fried Egg","food",false],["(O)201","Complete Breakfast","food",false],["(O)206","Pizza","food",false],
+  ["(O)212","Salmon Dinner","food",false],["(O)215","Pepper Poppers","food",false],
+  ["(O)220","Chocolate Cake","food",false],["(O)226","Spicy Eel","food",false],["(O)228","Maki Roll","food",false],
+  ["(O)472","Parsnip Seeds","seed",false],["(O)479","Melon Seeds","seed",false],
+  ["(O)481","Blueberry Seeds","seed",false],["(O)486","Starfruit Seeds","seed",false],
+  ["(O)490","Pumpkin Seeds","seed",false],["(O)493","Cranberry Seeds","seed",false],
+  ["(O)499","Ancient Seeds","seed",false],["(O)745","Strawberry Seeds","seed",false],
+  ["(O)347","Rare Seed","seed",false],["(O)770","Mixed Seeds","seed",false],
+  ["(O)176","Egg","animal",true],["(O)174","Large Egg","animal",true],["(O)184","Milk","animal",true],
+  ["(O)186","Large Milk","animal",true],["(O)436","Goat Milk","animal",true],
+  ["(O)438","Large Goat Milk","animal",true],["(O)442","Duck Egg","animal",true],
+  ["(O)444","Duck Feather","animal",true],["(O)440","Wool","animal",true],["(O)430","Truffle","animal",true],
+  ["(O)447","Rabbit's Foot","animal",true],["(O)305","Void Egg","animal",false],
+  ["(O)766","Slime","monster",false],["(O)767","Bat Wing","monster",false],
+  ["(O)768","Solar Essence","monster",false],["(O)769","Void Essence","monster",false],
+  ["(O)684","Bug Meat","monster",false],["(O)413","Blue Slime Egg","monster",false],
+  ["(O)875","Ectoplasm","monster",false],["(O)876","Prismatic Jelly","monster",false],
+  ["(O)166","Treasure Chest","misc",false],["(O)373","Golden Pumpkin","misc",false],
+  ["(O)279","Magic Rock Candy","misc",false],["(O)434","Stardrop","misc",false],
+  ["(O)797","Pearl","misc",false],["(O)858","Qi Gem","misc",false],["(O)896","Galaxy Soul","misc",false],
+  ["(O)872","Fairy Dust","misc",false],["(O)458","Bouquet","misc",false],["(O)460","Mermaid's Pendant","misc",false],
+].map(([id, name, category, quality]) => ({ id, name, category, quality }));
+
+const ITEM_CATEGORIES = [...new Set(ITEMS.map((i) => i.category))];
+const itemById = (id) => ITEMS.find((i) => i.id === id) || null;
+
+const BUNDLE_ROOMS = {
+  "Crafts Room": ["Spring Foraging Bundle","Summer Foraging Bundle","Fall Foraging Bundle","Winter Foraging Bundle","Construction Bundle","Exotic Foraging Bundle"],
+  "Pantry": ["Spring Crops Bundle","Summer Crops Bundle","Fall Crops Bundle","Quality Crops Bundle","Animal Bundle","Artisan Bundle"],
+  "Fish Tank": ["River Fish Bundle","Lake Fish Bundle","Ocean Fish Bundle","Night Fishing Bundle","Crab Pot Bundle","Specialty Fish Bundle"],
+  "Boiler Room": ["Blacksmith's Bundle","Geologist's Bundle","Adventurer's Bundle"],
+  "Bulletin Board": ["Chef's Bundle","Dye Bundle","Field Research Bundle","Fodder Bundle","Enchanter's Bundle"],
+  "Vault": ["2,500g Bundle","5,000g Bundle","10,000g Bundle","25,000g Bundle"],
+};
+
+const ACHIEVEMENT_NAMES = [
+  "Greenhorn","Cowpoke","Homesteader","Millionaire","Legend","A Complete Collection",
+  "A New Friend","Best Friends","The Beloved Farmer","Cliques","Networking","Popular",
+  "Cook","Sous Chef","Gourmet Chef","Moving Up","Living Large","D.I.Y.","Artisan",
+  "Craft Master","Fisherman","Ol' Mariner","Master Angler","Mother Catch","Treasure Trove",
+  "Gofer","A Big Help","Polyculture","Monoculture","Full Shipment","Prairie King",
+  "The Bottom","Local Legend","Joja Co. Member Of The Year","Mystery Of The Stardrops",
+  "Full House","Singular Talent","Master Of The Five Ways","Protector Of The Valley",
+  "Fector's Challenge","A Distant Shore","Well-Read","Two Thumbs Up","Blue Ribbon",
+  "An Unforgettable Soup","Good Neighbors","Danger In The Deep","Infinite Power","Perfection",
+];
+
+// Profession IDs verified against wiki Skills page. Level-10 choice is
+// locked to the level-5 branch (parent).
+const PROFESSIONS = [
+  { id: 0, name: "Rancher", skill: "farming", level: 5, desc: "Animal products worth 20% more." },
+  { id: 1, name: "Tiller", skill: "farming", level: 5, desc: "Crops worth 10% more." },
+  { id: 2, name: "Coopmaster", skill: "farming", level: 10, parent: 0, desc: "Befriend coop animals quicker; incubation halved." },
+  { id: 3, name: "Shepherd", skill: "farming", level: 10, parent: 0, desc: "Befriend barn animals quicker; sheep produce wool faster." },
+  { id: 4, name: "Artisan", skill: "farming", level: 10, parent: 1, desc: "Artisan goods worth 40% more." },
+  { id: 5, name: "Agriculturist", skill: "farming", level: 10, parent: 1, desc: "All crops grow 10% faster." },
+  { id: 6, name: "Fisher", skill: "fishing", level: 5, desc: "Fish worth 25% more." },
+  { id: 7, name: "Trapper", skill: "fishing", level: 5, desc: "Resources to craft crab pots reduced." },
+  { id: 8, name: "Angler", skill: "fishing", level: 10, parent: 6, desc: "Fish worth 50% more." },
+  { id: 9, name: "Pirate", skill: "fishing", level: 10, parent: 6, desc: "Double chance to find treasure while fishing." },
+  { id: 10, name: "Mariner", skill: "fishing", level: 10, parent: 7, desc: "Crab pots no longer produce junk." },
+  { id: 11, name: "Luremaster", skill: "fishing", level: 10, parent: 7, desc: "Crab pots no longer need bait." },
+  { id: 12, name: "Forester", skill: "foraging", level: 5, desc: "Gain 25% more wood." },
+  { id: 13, name: "Gatherer", skill: "foraging", level: 5, desc: "Chance for double harvest of foraged items." },
+  { id: 14, name: "Lumberjack", skill: "foraging", level: 10, parent: 12, desc: "All trees have a chance to drop hardwood." },
+  { id: 15, name: "Tapper", skill: "foraging", level: 10, parent: 12, desc: "Syrups worth 25% more." },
+  { id: 16, name: "Botanist", skill: "foraging", level: 10, parent: 13, desc: "Foraged items are always iridium quality." },
+  { id: 17, name: "Tracker", skill: "foraging", level: 10, parent: 13, desc: "Locations of forageable items revealed." },
+  { id: 18, name: "Miner", skill: "mining", level: 5, desc: "+1 ore per vein." },
+  { id: 19, name: "Geologist", skill: "mining", level: 5, desc: "Chance for gems to appear in pairs." },
+  { id: 20, name: "Blacksmith", skill: "mining", level: 10, parent: 18, desc: "Metal bars worth 50% more." },
+  { id: 21, name: "Prospector", skill: "mining", level: 10, parent: 18, desc: "Coal find doubled." },
+  { id: 22, name: "Excavator", skill: "mining", level: 10, parent: 19, desc: "Chance to find geodes doubled." },
+  { id: 23, name: "Gemologist", skill: "mining", level: 10, parent: 19, desc: "Gems worth 30% more." },
+  { id: 24, name: "Fighter", skill: "combat", level: 5, desc: "All attacks deal 10% more damage. +15 HP." },
+  { id: 25, name: "Scout", skill: "combat", level: 5, desc: "Critical strike chance increased by 50%." },
+  { id: 26, name: "Brute", skill: "combat", level: 10, parent: 24, desc: "Deal 15% more damage. +25 HP." },
+  { id: 27, name: "Defender", skill: "combat", level: 10, parent: 24, desc: "+25 HP." },
+  { id: 28, name: "Acrobat", skill: "combat", level: 10, parent: 25, desc: "Cooldown on special moves cut in half." },
+  { id: 29, name: "Desperado", skill: "combat", level: 10, parent: 25, desc: "Critical strikes are deadlier." },
+];
+const professionById = (id) => PROFESSIONS.find((p) => p.id === id) || null;
+
+// ---- src/save.mjs ----
+// Save model: wraps the parsed XML tree, exposes typed getters/setters,
+// tracks a human-readable diff, and provides undo/redo via snapshots.
+// Unknown nodes are never touched — round-trip fidelity is the core promise.
+
+
+
+
+class SaveEditor {
+  constructor(xmlText, fileName = "save") {
+    this.fileName = fileName;
+    this.originalText = xmlText;
+    this.doc = parseXml(xmlText);
+    this.root = this.doc.root;
+    if (this.root.tag === "Farmer") this.kind = "info";
+    else if (this.root.tag === "SaveGame") this.kind = "main";
+    else throw new Error(`Unexpected root <${this.root.tag}> — expected <SaveGame> or <Farmer> (SaveGameInfo).`);
+    this.changes = []; // {label, from, to}
+    this.undoStack = [];
+    this.redoStack = [];
+  }
+  get player() { return this.kind === "info" ? this.root : this.root.child("player"); }
+  serialize() { return serializeXml(this.doc); }
+
+  snapshot() { return this.serialize(); }
+  restore(text) {
+    this.doc = parseXml(text);
+    this.root = this.doc.root;
+  }
+  // Call before a mutation batch; UI groups one user action per checkpoint.
+  checkpoint() {
+    this.undoStack.push({ text: this.serialize(), changes: [...this.changes] });
+    if (this.undoStack.length > 100) this.undoStack.shift();
+    this.redoStack = [];
+  }
+  undo() {
+    const prev = this.undoStack.pop();
+    if (!prev) return false;
+    this.redoStack.push({ text: this.serialize(), changes: [...this.changes] });
+    this.restore(prev.text);
+    this.changes = prev.changes;
+    return true;
+  }
+  redo() {
+    const next = this.redoStack.pop();
+    if (!next) return false;
+    this.undoStack.push({ text: this.serialize(), changes: [...this.changes] });
+    this.restore(next.text);
+    this.changes = next.changes;
+    return true;
+  }
+  record(label, from, to) {
+    if (String(from) === String(to)) return;
+    this.changes.push({ label, from: String(from), to: String(to) });
+  }
+  diffSummary() {
+    // Collapse repeated edits of the same field: first from, last to.
+    const byLabel = new Map();
+    for (const c of this.changes) {
+      if (byLabel.has(c.label)) byLabel.get(c.label).to = c.to;
+      else byLabel.set(c.label, { ...c });
+    }
+    return [...byLabel.values()].filter((c) => c.from !== c.to);
+  }
+
+  // ---- scalar helpers ----
+  getField(parent, tag, fallback = "") {
+    const el = parent?.child(tag);
+    return el ? el.textContent : fallback;
+  }
+  setField(parent, tag, value, label) {
+    const el = parent.ensurePath([tag]);
+    const from = el.textContent;
+    el.setText(value);
+    if (label) this.record(label, from, value);
+    return from;
+  }
+  getInt(parent, tag, fallback = 0) {
+    const v = parseInt(this.getField(parent, tag, ""), 10);
+    return Number.isFinite(v) ? v : fallback;
+  }
+  getFloat(parent, tag, fallback = 0) {
+    const v = parseFloat(this.getField(parent, tag, ""));
+    return Number.isFinite(v) ? v : fallback;
+  }
+
+  // ---- farmer ----
+  get farmerName() { return this.getField(this.player, "name"); }
+  set farmerName(v) {
+    // <name> appears twice in a serialized Farmer; update every direct occurrence.
+    const from = this.farmerName;
+    for (const el of this.player.childrenNamed("name")) el.setText(v);
+    if (!this.player.child("name")) this.setField(this.player, "name", v);
+    this.record("Farmer name", from, v);
+  }
+  get farmName() { return this.getField(this.player, "farmName"); }
+  set farmName(v) { this.setField(this.player, "farmName", v, "Farm name"); }
+  get favoriteThing() { return this.getField(this.player, "favoriteThing"); }
+  set favoriteThing(v) { this.setField(this.player, "favoriteThing", v, "Favorite thing"); }
+  get money() { return this.getInt(this.player, "money"); }
+  set money(v) { this.setField(this.player, "money", clampInt(v, -999999999, 999999999), "Money (g)"); }
+  get totalMoneyEarned() { return this.getInt(this.player, "totalMoneyEarned"); }
+  set totalMoneyEarned(v) { this.setField(this.player, "totalMoneyEarned", clampInt(v, 0, 2147483647), "Total money earned (g)"); }
+  get maxHealth() { return this.getInt(this.player, "maxHealth", 100); }
+  set maxHealth(v) { this.setField(this.player, "maxHealth", clampInt(v, 1, 9999), "Max health"); }
+  get health() { return this.getInt(this.player, "health", this.maxHealth); }
+  set health(v) { this.setField(this.player, "health", clampInt(v, 1, 9999), "Health"); }
+  get maxStamina() { return this.getInt(this.player, "maxStamina", 270); }
+  set maxStamina(v) { this.setField(this.player, "maxStamina", clampInt(v, 1, 9999), "Max energy"); }
+  get stamina() { return this.getFloat(this.player, "stamina", this.maxStamina); }
+  set stamina(v) { this.setField(this.player, "stamina", clampInt(v, 0, 9999), "Energy"); }
+  get dailyLuck() {
+    const el = this.player.child("dailyLuck") || this.root.child("dailyLuck");
+    return el ? parseFloat(el.textContent) || 0 : 0;
+  }
+  set dailyLuck(v) {
+    const parent = this.player.child("dailyLuck") ? this.player : (this.root.child("dailyLuck") ? this.root : this.player);
+    const clamped = Math.max(-0.1, Math.min(0.125, Number(v) || 0));
+    this.setField(parent, "dailyLuck", clamped.toFixed(3), "Daily luck");
+  }
+  get gameVersion() { return this.getField(this.root, "gameVersion", "unknown"); }
+
+  // ---- skills ----
+  xpList() {
+    const el = this.player.child("experiencePoints");
+    const ints = el ? el.childrenNamed("int").map((i) => parseInt(i.textContent, 10) || 0) : [];
+    while (ints.length < 6) ints.push(0);
+    return ints;
+  }
+  getXp(skillKey) {
+    const skill = SKILLS.find((s) => s.key === skillKey);
+    return this.xpList()[skill.xpIndex];
+  }
+  setXp(skillKey, xp) {
+    const skill = SKILLS.find((s) => s.key === skillKey);
+    const from = this.getXp(skillKey);
+    const value = clampInt(xp, 0, 999999);
+    const el = this.player.ensurePath(["experiencePoints"]);
+    while (el.childrenNamed("int").length < 6) el.children.push(new XmlNode("int"));
+    el.childrenNamed("int")[skill.xpIndex].setText(value);
+    // Keep the denormalized *Level int in sync — the game reads both.
+    this.setField(this.player, skill.levelField, levelFromXp(value));
+    this.record(`${skill.name} XP`, from, value);
+  }
+  setLevel(skillKey, level) { this.setXp(skillKey, xpForLevel(clampInt(level, 0, 10))); }
+  getLevel(skillKey) { return levelFromXp(this.getXp(skillKey)); }
+
+  // ---- professions ----
+  professionIds() {
+    const el = this.player.child("professions");
+    return el ? el.childrenNamed("int").map((i) => parseInt(i.textContent, 10)).filter(Number.isFinite) : [];
+  }
+  setProfession(skillKey, level, professionId) {
+    // Replace any existing profession for this skill+level, keep unknown IDs (>29 mastery etc).
+    const ids = this.professionIds();
+    const kept = ids.filter((id) => {
+      const p = professionById(id);
+      return !(p && p.skill === skillKey && p.level === level);
+    });
+    const from = ids.filter((id) => { const p = professionById(id); return p && p.skill === skillKey && p.level === level; })
+      .map((id) => professionById(id).name).join(", ") || "none";
+    if (professionId !== null && professionId !== undefined) kept.push(professionId);
+    const el = this.player.ensurePath(["professions"]);
+    el.children = kept.map((id) => { const n = new XmlNode("int"); n.setText(id); return n; });
+    const skill = SKILLS.find((s) => s.key === skillKey);
+    this.record(`${skill.name} level ${level} profession`, from,
+      professionId != null ? professionById(professionId)?.name ?? professionId : "none");
+  }
+
+  // ---- world ----
+  get season() { return (this.getField(this.root, "currentSeason", "spring") || "spring").toLowerCase(); }
+  set season(v) { this.setField(this.root, "currentSeason", v, "Season"); }
+  get dayOfMonth() { return this.getInt(this.root, "dayOfMonth", 1); }
+  set dayOfMonth(v) { this.setField(this.root, "dayOfMonth", clampInt(v, 1, 28), "Day of month"); }
+  get year() { return this.getInt(this.root, "year", 1); }
+  set year(v) { this.setField(this.root, "year", clampInt(v, 1, 999), "Year"); }
+  get whichFarm() { return this.getInt(this.root, "whichFarm", 0); }
+  set whichFarm(v) { this.setField(this.root, "whichFarm", clampInt(v, 0, 7), "Farm type"); }
+  weatherNode() {
+    // weatherForTomorrow may be at root or nested in locationWeather; search shallowly.
+    const direct = this.root.child("weatherForTomorrow");
+    if (direct) return direct;
+    const lw = this.root.child("locationWeather");
+    if (lw) {
+      const stack = [lw];
+      while (stack.length) {
+        const n = stack.pop();
+        if (n.tag === "weatherForTomorrow") return n;
+        stack.push(...n.children.filter((c) => c.isElement));
+      }
+    }
+    return null;
+  }
+  get weatherTomorrow() {
+    const el = this.weatherNode();
+    return el ? el.textContent : "";
+  }
+  setWeatherTomorrow(v) {
+    const el = this.weatherNode() || this.root.ensurePath(["weatherForTomorrow"]);
+    const from = el.textContent;
+    // Pre-1.6 saves store legacy ints; only write strings when existing value is non-numeric or absent.
+    if (from !== "" && /^\d+$/.test(from.trim())) {
+      this.record("Weather tomorrow (skipped: legacy numeric encoding)", from, from);
+      return false;
+    }
+    el.setText(v);
+    this.record("Weather tomorrow", from || "(unset)", v);
+    return true;
+  }
+
+  // ---- friendships ----
+  friendshipEntries() {
+    const fd = this.player.child("friendshipData");
+    if (!fd) return [];
+    return fd.childrenNamed("item").map((item) => {
+      const name = item.findPath(["key", "string"])?.textContent ?? "";
+      const fr = item.findPath(["value", "Friendship"]);
+      return {
+        name,
+        points: fr ? this.getInt(fr, "Points") : 0,
+        status: fr ? this.getField(fr, "Status", "Friendly") : "Friendly",
+        node: fr,
+      };
+    }).filter((e) => e.name);
+  }
+  setFriendshipPoints(name, points) {
+    const entry = this.friendshipEntries().find((e) => e.name === name);
+    const value = clampInt(points, 0, 3749);
+    if (entry?.node) {
+      this.setField(entry.node, "Points", value, `Friendship: ${name} (points)`);
+    } else {
+      // Create a minimal entry for an NPC not yet met.
+      const fd = this.player.ensurePath(["friendshipData"]);
+      const item = new XmlNode("item");
+      const key = new XmlNode("key"); const ks = new XmlNode("string"); ks.setText(name); key.children.push(ks);
+      const val = new XmlNode("value"); const fr = new XmlNode("Friendship");
+      for (const [tag, v] of [["Points", value], ["GiftsThisWeek", 0], ["TalkedToToday", "false"], ["GiftsToday", 0], ["Status", "Friendly"]]) {
+        const n = new XmlNode(tag); n.setText(v); fr.children.push(n);
+      }
+      val.children.push(fr); item.children.push(key, val); fd.children.push(item);
+      this.record(`Friendship: ${name} (points)`, "not met", value);
+    }
+  }
+  setFriendshipStatus(name, status) {
+    const entry = this.friendshipEntries().find((e) => e.name === name);
+    if (!entry?.node) return;
+    this.setField(entry.node, "Status", status, `Friendship: ${name} (status)`);
+  }
+
+  // ---- inventory ----
+  inventory() {
+    const itemsEl = this.player.child("items");
+    if (!itemsEl) return [];
+    return itemsEl.childrenNamed("Item").map((node, index) => {
+      const nil = node.attr("xsi:nil") === "true";
+      if (nil) return { index, empty: true, node };
+      const itemId = this.getField(node, "itemId", "");
+      const psi = this.getField(node, "parentSheetIndex", "");
+      const qualified = itemId ? `(O)${itemId}` : (psi ? `(O)${psi}` : "");
+      const known = itemById(qualified);
+      return {
+        index, empty: false, node,
+        type: node.attr("xsi:type") || "Object",
+        name: this.getField(node, "name", known?.name || "Unknown item"),
+        itemId, parentSheetIndex: psi, qualifiedId: qualified,
+        stack: this.getInt(node, "Stack", this.getInt(node, "stack", 1)),
+        quality: this.getInt(node, "quality", 0),
+        known: !!known,
+      };
+    });
+  }
+  get maxItems() { return this.getInt(this.player, "maxItems", 12); }
+  setItemStack(index, stack) {
+    const slot = this.inventory()[index];
+    if (!slot || slot.empty) return;
+    const value = clampInt(stack, 1, 999);
+    // Both <Stack> and <stack> may exist; edit whichever are present.
+    let touched = false;
+    for (const tag of ["Stack", "stack"]) {
+      const el = slot.node.child(tag);
+      if (el) { el.setText(value); touched = true; }
+    }
+    if (!touched) this.setField(slot.node, "Stack", value);
+    this.record(`Inventory slot ${index + 1} (${slot.name}) stack`, slot.stack, value);
+  }
+  setItemQuality(index, quality) {
+    const slot = this.inventory()[index];
+    if (!slot || slot.empty) return;
+    const value = [0, 1, 2, 4].includes(quality) ? quality : 0;
+    this.setField(slot.node, "quality", value, `Inventory slot ${index + 1} (${slot.name}) quality`);
+  }
+  removeItem(index) {
+    const slot = this.inventory()[index];
+    if (!slot || slot.empty) return;
+    const nil = new XmlNode("Item");
+    nil.setAttr("xsi:nil", "true");
+    const itemsEl = this.player.child("items");
+    const itemNodes = itemsEl.childrenNamed("Item");
+    const pos = itemsEl.children.indexOf(itemNodes[index]);
+    itemsEl.children[pos] = nil;
+    this.record(`Inventory slot ${index + 1}`, slot.name, "(removed)");
+  }
+  addItem(qualifiedId, stack = 1, quality = 0) {
+    const known = itemById(qualifiedId);
+    if (!known) throw new Error(`Unknown item ${qualifiedId}`);
+    const itemsEl = this.player.ensurePath(["items"]);
+    const slots = this.inventory();
+    const emptyIdx = slots.findIndex((s) => s.empty);
+    // Clone an existing Object node from this save when possible (safest);
+    // otherwise synthesize a minimal Object.
+    const template = slots.find((s) => !s.empty && s.type === "Object")?.node;
+    const node = template ? template.clone() : synthesizeObjectNode();
+    const unqualified = qualifiedId.replace(/^\(O\)/, "");
+    const set = (tag, v) => { const el = node.ensurePath([tag]); el.setText(v); };
+    set("name", known.name);
+    set("itemId", unqualified);
+    set("parentSheetIndex", unqualified);
+    set("Stack", clampInt(stack, 1, 999));
+    if (node.child("stack")) set("stack", clampInt(stack, 1, 999));
+    set("quality", [0, 1, 2, 4].includes(quality) ? quality : 0);
+    // Clear preserved-item fields that would make it a flavored variant.
+    for (const tag of ["preserve", "preservedParentSheetIndex"]) {
+      const el = node.child(tag);
+      if (el) el.setText(tag === "preserve" ? "None" : "-1");
+    }
+    if (emptyIdx >= 0) {
+      const itemNodes = itemsEl.childrenNamed("Item");
+      itemsEl.children[itemsEl.children.indexOf(itemNodes[emptyIdx])] = node;
+      this.record(`Inventory slot ${emptyIdx + 1}`, "(empty)", `${known.name} ×${stack}`);
+      return emptyIdx;
+    }
+    itemsEl.children.push(node);
+    this.record("Inventory", `${slots.length} slots`, `added ${known.name} ×${stack} (new slot)`);
+    return slots.length;
+  }
+
+  // ---- viewers ----
+  quests() {
+    const ql = this.player.child("questLog");
+    if (!ql) return [];
+    return ql.childrenNamed("Quest").map((q) => ({
+      title: this.getField(q, "_questTitle") || this.getField(q, "questTitle") || "(untitled)",
+      objective: this.getField(q, "_currentObjective"),
+      description: this.getField(q, "_questDescription"),
+      completed: this.getField(q, "completed") === "true",
+      daily: this.getField(q, "dailyQuest") === "true",
+      daysLeft: this.getInt(q, "daysLeft"),
+      moneyReward: this.getInt(q, "moneyReward"),
+      type: q.attr("xsi:type") || "Quest",
+    }));
+  }
+  achievementIds() {
+    const el = this.player.child("achievements");
+    return el ? el.childrenNamed("int").map((i) => parseInt(i.textContent, 10)).filter(Number.isFinite) : [];
+  }
+  bundles() {
+    // Donation state lives in the CommunityCenter location.
+    const locations = this.root.child("locations");
+    if (!locations) return null;
+    const cc = locations.childrenNamed("GameLocation").find((l) => l.attr("xsi:type") === "CommunityCenter");
+    if (!cc) return null;
+    const bundlesEl = cc.child("bundles");
+    const entries = bundlesEl ? bundlesEl.childrenNamed("item").map((item) => {
+      const id = item.findPath(["key", "int"])?.textContent ?? "?";
+      const bools = item.findPath(["value", "ArrayOfBoolean"])?.childrenNamed("boolean")
+        .map((b) => b.textContent === "true") ?? [];
+      return { id, donated: bools.filter(Boolean).length, slots: bools.length, complete: bools.length > 0 && bools.every(Boolean) };
+    }) : [];
+    const areas = cc.findPath(["areasComplete", "ArrayOfBoolean"])?.childrenNamed("boolean")
+      .map((b) => b.textContent === "true") ?? [];
+    return { entries, areasComplete: areas };
+  }
+  animals() {
+    const out = [];
+    const stack = [this.root];
+    while (stack.length) {
+      const n = stack.pop();
+      if (n.tag === "FarmAnimal") {
+        out.push({
+          name: this.getField(n, "name"),
+          type: this.getField(n, "type"),
+          friendship: this.getInt(n, "friendshipTowardFarmer"),
+          happiness: this.getInt(n, "happiness"),
+          age: this.getInt(n, "age"),
+          node: n,
+        });
+      }
+      stack.push(...n.children.filter((c) => c.isElement));
+    }
+    return out;
+  }
+  setAnimalFriendship(name, points) {
+    const a = this.animals().find((x) => x.name === name);
+    if (!a) return;
+    this.setField(a.node, "friendshipTowardFarmer", clampInt(points, 0, 1000), `Animal friendship: ${name}`);
+  }
+  pets() {
+    const out = [];
+    const stack = [this.root];
+    while (stack.length) {
+      const n = stack.pop();
+      const t = n.attr?.("xsi:type");
+      if (n.tag === "NPC" && ["Cat", "Dog", "Turtle"].includes(t)) {
+        out.push({ name: this.getField(n, "name"), type: t, friendship: this.getInt(n, "friendshipTowardFarmer"), node: n });
+      }
+      stack.push(...n.children.filter((c) => c.isElement));
+    }
+    return out;
+  }
+
+  validate() {
+    const xp = {};
+    for (const s of SKILLS) xp[s.key] = this.getXp(s.key);
+    return validateSave({
+      money: this.money, totalMoneyEarned: this.totalMoneyEarned,
+      dayOfMonth: this.dayOfMonth, year: this.year,
+      maxHealth: this.maxHealth, maxStamina: this.maxStamina, xp,
+    });
+  }
+  summary() {
+    return {
+      kind: this.kind, fileName: this.fileName, gameVersion: this.gameVersion,
+      farmerName: this.farmerName, farmName: this.farmName,
+      money: this.money, season: this.season, dayOfMonth: this.dayOfMonth, year: this.year,
+      levels: Object.fromEntries(SKILLS.map((s) => [s.key, this.getLevel(s.key)])),
+    };
+  }
+}
+
+function synthesizeObjectNode() {
+  const node = new XmlNode("Item");
+  node.setAttr("xsi:type", "Object");
+  const fields = {
+    category: -2, hasBeenInInventory: "true", name: "", parentSheetIndex: 0, itemId: "",
+    specialItem: "false", isRecipe: "false", quality: 0, Stack: 1, stack: 1,
+    bigCraftable: "false", setNull: "false", destroy: "false",
+  };
+  for (const [tag, v] of Object.entries(fields)) {
+    const el = new XmlNode(tag); el.setText(v); node.children.push(el);
+  }
+  return node;
+}
+
+// Mirror farmer fields into a SaveGameInfo editor so the load menu matches.
+function mirrorToInfo(main, info) {
+  if (!info) return;
+  info.farmerName = main.farmerName;
+  info.farmName = main.farmName;
+  info.money = main.money;
+  info.totalMoneyEarned = main.totalMoneyEarned;
+}
+
+
+// ---- src/sample.mjs ----
+// Synthetic sample save so people can try the editor without a real file.
+// Structurally faithful to a 1.6 save for every field the editor touches,
+// plus unknown/modded-looking nodes to prove round-trip preservation.
+
+function item(name, id, stack, quality, category, price) {
+  return `<Item xsi:type="Object"><category>${category}</category><hasBeenInInventory>true</hasBeenInInventory><name>${name}</name><parentSheetIndex>${id}</parentSheetIndex><itemId>${id}</itemId><specialItem>false</specialItem><isRecipe>false</isRecipe><quality>${quality}</quality><Stack>${stack}</Stack><stack>${stack}</stack><price>${price}</price><edibility>-300</edibility><bigCraftable>false</bigCraftable><setNull>false</setNull><destroy>false</destroy><tileLocation><X>0</X><Y>0</Y></tileLocation><preserve>None</preserve><preservedParentSheetIndex>-1</preservedParentSheetIndex></Item>`;
+}
+const NIL = `<Item xsi:nil="true" />`;
+
+function friendship(name, points, status = "Friendly") {
+  return `<item><key><string>${name}</string></key><value><Friendship><Points>${points}</Points><GiftsThisWeek>1</GiftsThisWeek><TalkedToToday>false</TalkedToToday><GiftsToday>0</GiftsToday><Status>${status}</Status></Friendship></value></item>`;
+}
+
+function generateSampleSave() {
+  const inventory = [
+    item("Parsnip", 24, 15, 2, -75, 35),
+    item("Wood", 388, 342, 0, -16, 2),
+    item("Stone", 390, 128, 0, -16, 2),
+    item("Diamond", 72, 3, 0, -2, 750),
+    item("Strawberry", 400, 24, 4, -79, 120),
+    item("Coffee", 395, 8, 0, -26, 150),
+    NIL, NIL, NIL, NIL, NIL, NIL,
+    item("Iridium Bar", 337, 5, 0, -15, 1000),
+    item("Ancient Fruit", 454, 2, 1, -79, 550),
+    NIL, NIL, NIL, NIL, NIL, NIL, NIL, NIL, NIL, NIL,
+  ].join("");
+  const friendships = [
+    friendship("Abigail", 1750), friendship("Sebastian", 1250),
+    friendship("Leah", 2000, "Dating"), friendship("Robin", 750),
+    friendship("Pierre", 500), friendship("Willy", 1000),
+    friendship("Linus", 1500), friendship("Marnie", 250),
+  ].join("");
+  const bundleEntries = Array.from({ length: 30 }, (_, i) => {
+    const slots = 3 + (i % 4);
+    const donated = i < 11 ? slots : (i < 16 ? 1 : 0);
+    const bools = Array.from({ length: slots }, (_, j) => `<boolean>${j < donated}</boolean>`).join("");
+    return `<item><key><int>${i}</int></key><value><ArrayOfBoolean>${bools}</ArrayOfBoolean></value></item>`;
+  }).join("");
+
+  return `<?xml version="1.0" encoding="utf-8"?><SaveGame xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"><player><name>Robin</name><farmName>Studio</farmName><favoriteThing>starfruit</favoriteThing><money>45230</money><totalMoneyEarned>182450</totalMoneyEarned><health>110</health><maxHealth>110</maxHealth><stamina>270</stamina><maxStamina>270</maxStamina><dailyLuck>0.045</dailyLuck><farmingLevel>7</farmingLevel><fishingLevel>5</fishingLevel><foragingLevel>6</foragingLevel><miningLevel>8</miningLevel><combatLevel>4</combatLevel><luckLevel>0</luckLevel><experiencePoints><int>4900</int><int>1400</int><int>2200</int><int>7100</int><int>900</int><int>0</int></experiencePoints><professions><int>1</int><int>6</int><int>13</int><int>18</int></professions><maxItems>24</maxItems><items>${inventory}</items><friendshipData>${friendships}</friendshipData><questLog><Quest xsi:type="ItemDeliveryQuest"><_currentObjective>Bring Jodi a cauliflower.</_currentObjective><_questDescription>Jodi needs a cauliflower for a recipe she is trying out.</_questDescription><_questTitle>Jodi's Request</_questTitle><rewardDescription>-1</rewardDescription><accepted>true</accepted><completed>false</completed><dailyQuest>true</dailyQuest><showNew>false</showNew><canBeCancelled>true</canBeCancelled><destroy>false</destroy><id>101</id><moneyReward>350</moneyReward><questType>3</questType><daysLeft>1</daysLeft><nextQuests><int>-1</int></nextQuests><questTitle>Jodi's Request</questTitle></Quest><Quest xsi:type="Quest"><_currentObjective>Reach level 40 in the mines.</_currentObjective><_questDescription>The Adventurer's Guild wants proof you can handle the deeper levels.</_questDescription><_questTitle>Deeper In The Mine</_questTitle><accepted>true</accepted><completed>false</completed><dailyQuest>false</dailyQuest><canBeCancelled>false</canBeCancelled><destroy>false</destroy><id>18</id><moneyReward>0</moneyReward><questType>2</questType><daysLeft>0</daysLeft><questTitle>Deeper In The Mine</questTitle></Quest></questLog><mailReceived><string>CF_Mines</string><string>CF_Fair</string></mailReceived><achievements><int>24</int><int>27</int><int>34</int></achievements><name>Robin</name><houseUpgradeLevel>2</houseUpgradeLevel><spouse xsi:nil="true" /><qiGems>12</qiGems><someModdedField example="preserve-me">unknown nodes survive export</someModdedField></player><locations><GameLocation xsi:type="Farm"><name>Farm</name><buildings><Building><buildingType>Coop</buildingType><indoors xsi:type="AnimalHouse"><name>Coop</name><farmAnimals><item><key><long>-9223372036854774926</long></key><value><FarmAnimal><name>Cluckers</name><type>Chicken</type><friendshipTowardFarmer>640</friendshipTowardFarmer><happiness>220</happiness><age>84</age></FarmAnimal></value></item><item><key><long>-9223372036854774927</long></key><value><FarmAnimal><name>Pepper</name><type>Duck</type><friendshipTowardFarmer>410</friendshipTowardFarmer><happiness>180</happiness><age>56</age></FarmAnimal></value></item></farmAnimals><animalsThatLiveHere><long>-9223372036854774926</long><long>-9223372036854774927</long></animalsThatLiveHere></indoors></Building><Building><buildingType>Barn</buildingType><indoors xsi:type="AnimalHouse"><name>Barn</name><farmAnimals><item><key><long>-9223372036854774928</long></key><value><FarmAnimal><name>Mochi</name><type>Cow</type><friendshipTowardFarmer>880</friendshipTowardFarmer><happiness>255</happiness><age>140</age></FarmAnimal></value></item></farmAnimals><animalsThatLiveHere><long>-9223372036854774928</long></animalsThatLiveHere></indoors></Building></buildings><characters><NPC xsi:type="Cat"><name>Biscuit</name><friendshipTowardFarmer>720</friendshipTowardFarmer></NPC></characters></GameLocation><GameLocation xsi:type="CommunityCenter"><name>CommunityCenter</name><bundles>${bundleEntries}</bundles><areasComplete><ArrayOfBoolean><boolean>true</boolean><boolean>true</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean></ArrayOfBoolean></areasComplete><numberOfStarsOnPlaque>2</numberOfStarsOnPlaque></GameLocation></locations><currentSeason>fall</currentSeason><dayOfMonth>14</dayOfMonth><year>2</year><weatherForTomorrow>Rain</weatherForTomorrow><whichFarm>0</whichFarm><uniqueIDForThisGame>123456789</uniqueIDForThisGame><gameVersion>1.6.15</gameVersion><millisecondsPlayed>48291033</millisecondsPlayed><grandpaScore>3</grandpaScore><goldenWalnuts>47</goldenWalnuts></SaveGame>`;
+}
+
+function generateSampleInfo() {
+  return `<?xml version="1.0" encoding="utf-8"?><Farmer xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema"><name>Robin</name><farmName>Studio</farmName><money>45230</money><totalMoneyEarned>182450</totalMoneyEarned><name>Robin</name></Farmer>`;
+}
+
+// ---- src/app.mjs ----
+// Browser UI. Inlined into index.html by build.mjs along with the modules.
+
+
+
+
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const QUALITY = ["Normal", "Silver", "Gold", "—", "Iridium"];
+
+let editor = null;      // main SaveEditor
+let infoEditor = null;  // SaveGameInfo SaveEditor (optional)
+let originalName = "save";
+let section = "farmer";
+
+function toast(msg, kind = "ok") {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "toast show " + kind;
+  setTimeout(() => t.classList.remove("show"), 3400);
+}
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/xml" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+async function loadFiles(files) {
+  for (const file of files) {
+    const text = await file.text();
+    try {
+      const ed = new SaveEditor(text, file.name);
+      if (ed.kind === "info") { infoEditor = ed; toast(`Loaded ${file.name} (SaveGameInfo)`); }
+      else { editor = ed; originalName = file.name; toast(`Loaded ${file.name}`); }
+    } catch (e) {
+      toast(`${file.name}: ${e.message}`, "err");
+    }
+  }
+  render();
+}
+function loadSample() {
+  editor = new SaveEditor(generateSampleSave(), "Robin_123456789 (sample)");
+  infoEditor = new SaveEditor(generateSampleInfo(), "SaveGameInfo (sample)");
+  originalName = "Robin_123456789";
+  render();
+  toast("Sample save loaded — edit anything, export works too");
+}
+
+// Wrap a mutation: checkpoint for undo, apply, re-render chrome + section.
+function mutate(fn) {
+  if (!editor) return;
+  editor.checkpoint();
+  fn(editor);
+  render();
+}
+
+function render() {
+  $("#landing").style.display = editor ? "none" : "block";
+  $("#app").style.display = editor ? "grid" : "none";
+  if (!editor) return;
+  const s = editor.summary();
+  $("#save-title").textContent = `${s.farmerName} · ${s.farmName} Farm`;
+  $("#save-meta").textContent =
+    `${s.season} ${s.dayOfMonth}, Year ${s.year} · ${formatMoney(s.money)} · game v${s.gameVersion}` +
+    (infoEditor ? " · SaveGameInfo loaded" : " · no SaveGameInfo");
+  const diff = editor.diffSummary();
+  $("#diff-count").textContent = diff.length ? `${diff.length} change${diff.length > 1 ? "s" : ""}` : "no changes";
+  $("#btn-undo").disabled = !editor.undoStack.length;
+  $("#btn-redo").disabled = !editor.redoStack.length;
+  document.querySelectorAll(".nav button").forEach((b) =>
+    b.classList.toggle("active", b.dataset.section === section));
+  const warnings = editor.validate();
+  $("#warnings").innerHTML = warnings.map((w) =>
+    `<div class="warn ${w.level}">${esc(w.message)}</div>`).join("");
+  renderSection();
+}
+
+const field = (label, input, hint = "") =>
+  `<label class="field"><span>${label}</span>${input}${hint ? `<small>${hint}</small>` : ""}</label>`;
+const num = (id, value, attrs = "") => `<input type="number" id="${id}" value="${esc(value)}" ${attrs}>`;
+const text = (id, value) => `<input type="text" id="${id}" value="${esc(value)}">`;
+
+function renderSection() {
+  const el = $("#section");
+  const e = editor;
+  if (section === "farmer") {
+    el.innerHTML = `<h2>Farmer</h2><div class="grid2">
+      ${field("Farmer name", text("f-name", e.farmerName))}
+      ${field("Farm name", text("f-farm", e.farmName))}
+      ${field("Favorite thing", text("f-fav", e.favoriteThing))}
+      ${field("Money (g)", num("f-money", e.money))}
+      ${field("Total money earned (g)", num("f-total", e.totalMoneyEarned))}
+      ${field("Daily luck (−0.1 … 0.125)", `<input type="number" id="f-luck" step="0.001" min="-0.1" max="0.125" value="${e.dailyLuck}">`, "0.1 = very lucky day; +0.025 max with Special Charm")}
+      ${field("Health", num("f-health", e.health))}
+      ${field("Max health", num("f-maxhealth", e.maxHealth))}
+      ${field("Energy", num("f-stamina", Math.round(e.stamina)))}
+      ${field("Max energy", num("f-maxstamina", e.maxStamina))}
+      </div>
+      <div class="row">
+        <button class="btn" id="f-heal">Full heal + energy</button>
+        <button class="btn" id="f-rich">+100,000g</button>
+        <button class="btn" id="f-lucky">Max luck day</button>
+      </div>`;
+    const bind = (id, fn) => $(id).addEventListener("change", (ev) => mutate(() => fn(ev.target.value)));
+    bind("#f-name", (v) => e.farmerName = v);
+    bind("#f-farm", (v) => e.farmName = v);
+    bind("#f-fav", (v) => e.favoriteThing = v);
+    bind("#f-money", (v) => e.money = +v);
+    bind("#f-total", (v) => e.totalMoneyEarned = +v);
+    bind("#f-luck", (v) => e.dailyLuck = +v);
+    bind("#f-health", (v) => e.health = +v);
+    bind("#f-maxhealth", (v) => e.maxHealth = +v);
+    bind("#f-stamina", (v) => e.stamina = +v);
+    bind("#f-maxstamina", (v) => e.maxStamina = +v);
+    $("#f-heal").onclick = () => mutate(() => { e.health = e.maxHealth; e.stamina = e.maxStamina; });
+    $("#f-rich").onclick = () => mutate(() => { e.money = e.money + 100000; e.totalMoneyEarned = e.totalMoneyEarned + 100000; });
+    $("#f-lucky").onclick = () => mutate(() => e.dailyLuck = 0.125);
+  }
+
+  if (section === "skills") {
+    const profIds = e.professionIds();
+    el.innerHTML = `<h2>Skills &amp; professions</h2>` + SKILLS.map((skill) => {
+      const xp = e.getXp(skill.key), level = e.getLevel(skill.key);
+      const profs = PROFESSIONS.filter((p) => p.skill === skill.key);
+      const picker = (lvl) => {
+        const opts = profs.filter((p) => p.level === lvl);
+        if (!opts.length) return "";
+        const current = opts.find((p) => profIds.includes(p.id));
+        return `<div class="prof"><span>L${lvl}</span><select data-prof="${skill.key}:${lvl}" ${level < lvl ? "disabled" : ""}>
+          <option value="">— none —</option>
+          ${opts.map((p) => `<option value="${p.id}" ${current?.id === p.id ? "selected" : ""}>${p.name}</option>`).join("")}
+          </select><small>${current ? esc(current.desc) : (level < lvl ? `reach level ${lvl} to choose` : "")}</small></div>`;
+      };
+      return `<div class="skill">
+        <div class="skill-head"><strong>${skill.name}${skill.hidden ? " (hidden)" : ""}</strong>
+          <span class="lvl">Lv ${level}</span>
+          <div class="bar"><i style="width:${Math.round(levelProgress(xp) * 100)}%"></i></div>
+          <label>XP <input type="number" data-xp="${skill.key}" value="${xp}" min="0"></label>
+          <label>Level <input type="number" data-level="${skill.key}" value="${level}" min="0" max="10"></label>
+        </div>${picker(5)}${picker(10)}</div>`;
+    }).join("") + `<p class="hint">Setting a level sets XP to that level's threshold and syncs the stored level fields. Unknown profession IDs (e.g. 1.6 Mastery) are preserved.</p>`;
+    el.querySelectorAll("[data-xp]").forEach((i) => i.onchange = () => mutate(() => e.setXp(i.dataset.xp, +i.value)));
+    el.querySelectorAll("[data-level]").forEach((i) => i.onchange = () => mutate(() => e.setLevel(i.dataset.level, +i.value)));
+    el.querySelectorAll("[data-prof]").forEach((i) => i.onchange = () => {
+      const [skill, lvl] = i.dataset.prof.split(":");
+      mutate(() => e.setProfession(skill, +lvl, i.value === "" ? null : +i.value));
+    });
+  }
+
+  if (section === "relationships") {
+    const entries = new Map(e.friendshipEntries().map((x) => [x.name, x]));
+    const rows = NPCS.map((npc) => {
+      const entry = entries.get(npc.name);
+      const points = entry?.points ?? 0;
+      const status = entry?.status ?? "Friendly";
+      const hearts = heartsFromPoints(points);
+      const max = maxHeartsFor(npc, status);
+      const heartStr = "♥".repeat(Math.min(hearts, max)) + "♡".repeat(Math.max(0, max - hearts));
+      return `<tr data-npc="${esc(npc.name)}">
+        <td><strong>${esc(npc.name)}</strong><small>${npc.birthdaySeason} ${npc.birthdayDay}${npc.marriageCandidate ? " · marriage candidate" : ""}${entry ? "" : " · not met"}</small></td>
+        <td class="hearts" title="${hearts}/${max} hearts">${heartStr}</td>
+        <td><input type="number" data-points="${esc(npc.name)}" value="${points}" min="0" max="3749"></td>
+        <td><input type="range" data-hearts="${esc(npc.name)}" min="0" max="${max}" value="${Math.min(hearts, max)}"></td>
+        <td><select data-status="${esc(npc.name)}" ${entry ? "" : "disabled"}>
+          ${["Friendly","Dating","Engaged","Married","Divorced","Roommate"].map((s) =>
+            `<option ${s === status ? "selected" : ""}>${s}</option>`).join("")}
+        </select></td></tr>`;
+    }).join("");
+    el.innerHTML = `<h2>Relationships</h2>
+      <div class="row"><input type="search" id="npc-search" placeholder="Search villagers… ( / )">
+      <button class="btn" id="all-friends">Everyone: 10 hearts</button></div>
+      <p class="hint">250 points = 1 heart. Status changes are cosmetic here — marriage/roommate also needs the in-game event to move them in.</p>
+      <table class="tbl"><thead><tr><th>Villager</th><th>Hearts</th><th>Points</th><th>Set hearts</th><th>Status</th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
+    $("#npc-search").oninput = (ev) => {
+      const q = ev.target.value.toLowerCase();
+      el.querySelectorAll("tbody tr").forEach((tr) =>
+        tr.style.display = tr.dataset.npc.toLowerCase().includes(q) ? "" : "none");
+    };
+    el.querySelectorAll("[data-points]").forEach((i) => i.onchange = () =>
+      mutate(() => e.setFriendshipPoints(i.dataset.points, +i.value)));
+    el.querySelectorAll("[data-hearts]").forEach((i) => i.onchange = () =>
+      mutate(() => e.setFriendshipPoints(i.dataset.hearts, pointsForHearts(+i.value))));
+    el.querySelectorAll("[data-status]").forEach((i) => i.onchange = () =>
+      mutate(() => e.setFriendshipStatus(i.dataset.status, i.value)));
+    $("#all-friends").onclick = () => mutate(() => {
+      for (const npc of NPCS) e.setFriendshipPoints(npc.name, pointsForHearts(maxHeartsFor(npc, entries.get(npc.name)?.status)));
+    });
+  }
+
+  if (section === "inventory") {
+    const slots = e.inventory();
+    el.innerHTML = `<h2>Inventory <small>(${slots.filter((s) => !s.empty).length}/${slots.length} slots, backpack ${e.maxItems})</small></h2>
+      <div class="slots">${slots.map((s) => s.empty
+        ? `<div class="slot empty"><span>${s.index + 1}</span>empty</div>`
+        : `<div class="slot">
+            <strong>${esc(s.name)}</strong><small>${esc(s.type)}${s.known ? "" : " · not in catalog (preserved)"}</small>
+            <label>Stack <input type="number" data-stack="${s.index}" value="${s.stack}" min="1" max="999"></label>
+            <label>Quality <select data-quality="${s.index}">
+              ${[0,1,2,4].map((q) => `<option value="${q}" ${q === s.quality ? "selected" : ""}>${QUALITY[q]}</option>`).join("")}
+            </select></label>
+            <button class="btn danger" data-remove="${s.index}">Remove</button>
+          </div>`).join("")}</div>
+      <h3>Add item</h3>
+      <div class="row">
+        <input type="search" id="item-search" placeholder="Search ${ITEMS.length} items…">
+        <select id="item-cat"><option value="">all categories</option>
+          ${ITEM_CATEGORIES.map((c) => `<option>${c}</option>`).join("")}</select>
+        <input type="number" id="item-stack" value="1" min="1" max="999" title="stack">
+        <select id="item-quality">${[0,1,2,4].map((q) => `<option value="${q}">${QUALITY[q]}</option>`).join("")}</select>
+      </div>
+      <div id="item-results" class="item-results"></div>
+      <p class="hint">Added items clone an existing Object node from your save when possible, so fields stay game-shaped. Tools/weapons/hats aren't in the catalog yet — existing ones are preserved untouched.</p>`;
+    el.querySelectorAll("[data-stack]").forEach((i) => i.onchange = () => mutate(() => e.setItemStack(+i.dataset.stack, +i.value)));
+    el.querySelectorAll("[data-quality]").forEach((i) => i.onchange = () => mutate(() => e.setItemQuality(+i.dataset.quality, +i.value)));
+    el.querySelectorAll("[data-remove]").forEach((i) => i.onclick = () => mutate(() => e.removeItem(+i.dataset.remove)));
+    const drawItems = () => {
+      const q = $("#item-search").value.toLowerCase();
+      const cat = $("#item-cat").value;
+      const hits = ITEMS.filter((i) => (!cat || i.category === cat) && i.name.toLowerCase().includes(q)).slice(0, 60);
+      $("#item-results").innerHTML = hits.map((i) =>
+        `<button class="chip" data-add="${i.id}">${esc(i.name)} <small>${i.category}</small></button>`).join("")
+        || `<p class="hint">No matches.</p>`;
+      el.querySelectorAll("[data-add]").forEach((b) => b.onclick = () =>
+        mutate(() => e.addItem(b.dataset.add, +$("#item-stack").value, +$("#item-quality").value)));
+    };
+    $("#item-search").oninput = drawItems;
+    $("#item-cat").onchange = drawItems;
+    drawItems();
+  }
+
+  if (section === "farm") {
+    const animals = e.animals();
+    const pets = e.pets();
+    el.innerHTML = `<h2>Farm &amp; world</h2><div class="grid2">
+      ${field("Season", `<select id="w-season">${SEASONS.map((s) => `<option ${s === e.season ? "selected" : ""}>${s}</option>`).join("")}</select>`)}
+      ${field("Day (1–28)", num("w-day", e.dayOfMonth, 'min="1" max="28"'))}
+      ${field("Year", num("w-year", e.year, 'min="1"'))}
+      ${field("Weather tomorrow", `<select id="w-weather">${WEATHERS.map((w) => `<option value="${w.id}" ${w.id === e.weatherTomorrow ? "selected" : ""}>${w.name}</option>`).join("")}</select>`, e.weatherTomorrow ? `current: ${esc(e.weatherTomorrow)}` : "not set in save")}
+      ${field("Farm type", `<select id="w-farm">${FARM_TYPES.map((f, i) => `<option value="${i}" ${i === e.whichFarm ? "selected" : ""}>${f}</option>`).join("")}</select>`, "⚠ swaps the map only — buildings/objects keep coordinates and may end up out of bounds")}
+      </div>
+      <p class="hint">Changing the date does not rerun overnight processing (crops, mail, decay). Sleep in-game to settle the world.</p>
+      <h3>Animals (${animals.length})</h3>
+      ${animals.length ? `<table class="tbl"><thead><tr><th>Name</th><th>Type</th><th>Age (days)</th><th>Happiness</th><th>Friendship /1000</th></tr></thead>
+        <tbody>${animals.map((a) => `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.type)}</td><td>${a.age}</td><td>${a.happiness}/255</td>
+        <td><input type="number" data-animal="${esc(a.name)}" value="${a.friendship}" min="0" max="1000"></td></tr>`).join("")}</tbody></table>`
+        : `<p class="hint">No farm animals found in this save.</p>`}
+      <h3>Pets (${pets.length})</h3>
+      ${pets.length ? pets.map((p) => `<p>${esc(p.name)} the ${esc(p.type)} — friendship ${p.friendship}/1000 (${(p.friendship / 200).toFixed(1)} hearts)</p>`).join("")
+        : `<p class="hint">No pet found.</p>`}`;
+    $("#w-season").onchange = (ev) => mutate(() => e.season = ev.target.value);
+    $("#w-day").onchange = (ev) => mutate(() => e.dayOfMonth = +ev.target.value);
+    $("#w-year").onchange = (ev) => mutate(() => e.year = +ev.target.value);
+    $("#w-weather").onchange = (ev) => mutate(() => {
+      if (!e.setWeatherTomorrow(ev.target.value)) toast("Legacy numeric weather in this save — left untouched", "err");
+    });
+    $("#w-farm").onchange = (ev) => mutate(() => e.whichFarm = +ev.target.value);
+    el.querySelectorAll("[data-animal]").forEach((i) => i.onchange = () =>
+      mutate(() => e.setAnimalFriendship(i.dataset.animal, +i.value)));
+  }
+
+  if (section === "progress") {
+    const bundles = e.bundles();
+    const quests = e.quests();
+    const ach = e.achievementIds();
+    el.innerHTML = `<h2>Progress</h2>
+      <h3>Community Center bundles</h3>
+      ${bundles ? `<p class="hint">${bundles.entries.filter((b) => b.complete).length}/${bundles.entries.length} bundles complete ·
+        rooms complete: ${bundles.areasComplete.filter(Boolean).length}/${bundles.areasComplete.length}.
+        Viewer only in v1 — flipping donation flags without the room-completion logic can strand rewards.</p>
+        <div class="grid2">${Object.entries(BUNDLE_ROOMS).map(([room, names]) =>
+          `<div class="card"><strong>${room}</strong><ul>${names.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>`).join("")}</div>
+        <details><summary>Raw bundle slots</summary><p class="mono">${bundles.entries.map((b) =>
+          `#${b.id}: ${b.donated}/${b.slots}${b.complete ? " ✓" : ""}`).join(" · ")}</p></details>`
+        : `<p class="hint">No Community Center data found (Joja route, or not started).</p>`}
+      <h3>Quest log (${quests.length})</h3>
+      ${quests.length ? quests.map((q) => `<div class="card"><strong>${esc(q.title)}</strong>
+        <small>${esc(q.type)}${q.daily ? " · daily" : ""}${q.completed ? " · completed" : ""}${q.daysLeft ? ` · ${q.daysLeft}d left` : ""}${q.moneyReward ? ` · ${formatMoney(q.moneyReward)}` : ""}</small>
+        <p>${esc(q.objective)}</p><p class="hint">${esc(q.description)}</p></div>`).join("")
+        : `<p class="hint">No active quests.</p>`}
+      <h3>Achievements</h3>
+      <p class="hint">${ach.length} achievement IDs in save: <span class="mono">${ach.join(", ") || "none"}</span>.
+      ID→name mapping is only partially verified (Full Shipment = 34), so this stays a viewer until the full table is confirmed against game data.</p>
+      <details><summary>All ${ACHIEVEMENT_NAMES.length} achievement names</summary>
+      <p>${ACHIEVEMENT_NAMES.map(esc).join(" · ")}</p></details>`;
+  }
+
+  if (section === "export") {
+    const diff = e.diffSummary();
+    el.innerHTML = `<h2>Review &amp; export</h2>
+      ${diff.length ? `<table class="tbl"><thead><tr><th>Change</th><th>From</th><th>To</th></tr></thead>
+        <tbody>${diff.map((c) => `<tr><td>${esc(c.label)}</td><td>${esc(c.from)}</td><td><strong>${esc(c.to)}</strong></td></tr>`).join("")}</tbody></table>`
+        : `<p class="hint">No changes yet — the exported file would be a faithful re-serialization of the original.</p>`}
+      <div class="row">
+        <button class="btn primary" id="x-main">Download edited save</button>
+        ${infoEditor ? `<button class="btn" id="x-info">Download SaveGameInfo (mirrored)</button>` : ""}
+        <button class="btn" id="x-backup">Download original backup</button>
+      </div>
+      <ol class="steps">
+        <li>Keep the backup somewhere safe.</li>
+        <li>Replace the main file in your save folder with the edited one — <strong>same filename, no extension</strong>.</li>
+        ${infoEditor ? `<li>Replace <code>SaveGameInfo</code> too, so the load menu matches.</li>` : `<li>No SaveGameInfo was loaded; the load menu may show stale name/money until you sleep once in-game.</li>`}
+        <li>Load the game and sleep once to let the world settle.</li>
+      </ol>
+      <p class="hint">Everything happens locally in your browser. Your save is never uploaded anywhere.</p>`;
+    $("#x-main").onclick = () => { download(originalName, e.serialize()); toast("Edited save downloaded"); };
+    const infoBtn = $("#x-info");
+    if (infoBtn) infoBtn.onclick = () => { mirrorToInfo(e, infoEditor); download("SaveGameInfo", infoEditor.serialize()); toast("SaveGameInfo downloaded"); };
+    $("#x-backup").onclick = () => download(originalName + ".backup", e.originalText);
+  }
+}
+
+// ---- chrome wiring ----
+document.querySelectorAll(".nav button").forEach((b) =>
+  b.onclick = () => { section = b.dataset.section; render(); });
+$("#btn-undo").onclick = () => { if (editor?.undo()) render(); };
+$("#btn-redo").onclick = () => { if (editor?.redo()) render(); };
+$("#btn-sample").onclick = loadSample;
+$("#btn-sample2")?.addEventListener("click", loadSample);
+const fileInput = $("#file-input");
+$("#btn-open").onclick = () => fileInput.click();
+fileInput.onchange = () => loadFiles([...fileInput.files]);
+for (const ev of ["dragover", "dragenter"]) document.addEventListener(ev, (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
+for (const ev of ["dragleave", "drop"]) document.addEventListener(ev, (e) => { e.preventDefault(); document.body.classList.remove("dragging"); });
+document.addEventListener("drop", (e) => loadFiles([...e.dataTransfer.files]));
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); if (editor?.undo()) render(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); if (editor?.redo()) render(); }
+  if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+    const s = $("#npc-search") || $("#item-search");
+    if (s) { e.preventDefault(); s.focus(); }
+  }
+  const sections = ["farmer", "skills", "relationships", "inventory", "farm", "progress", "export"];
+  if (e.altKey && /^[1-7]$/.test(e.key)) { section = sections[+e.key - 1]; render(); }
+});
+render();
+if (location.hash === "#sample") loadSample();
+if (location.hash === "#sample-skills") { loadSample(); section = "skills"; render(); }
+if (location.hash === "#sample-relationships") { loadSample(); section = "relationships"; render(); }
+
+</script>
+</body>
+</html>

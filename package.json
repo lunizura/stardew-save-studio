@@ -1,0 +1,12 @@
+{
+  "name": "stardew-save-studio",
+  "version": "0.1.0",
+  "description": "In-browser Stardew Valley save editor. Your save never leaves your device.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/studio.test.mjs"
+  },
+  "license": "MIT"
+}
