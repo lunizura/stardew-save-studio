@@ -1,7 +1,7 @@
 // Inline src modules into template.html -> index.html (single file, file:// friendly).
 import { readFileSync, writeFileSync } from "node:fs";
 
-const order = ["xml", "core", "data", "save", "sample", "app"];
+const order = ["xml", "core", "data", "save", "health", "sample", "app"];
 let bundle = "";
 for (const name of order) {
   let src = readFileSync(new URL(`./src/${name}.mjs`, import.meta.url), "utf8");

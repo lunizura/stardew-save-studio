@@ -34,7 +34,7 @@ test("rejects unclosed elements", () => assert.throws(() => parseXml("<a><b>"), 
 test("rejects non-save root", () => assert.throws(() => new SaveEditor("<html></html>"), /Unexpected root/));
 test("attribute order preserved", () => {
   const xml = `<SaveGame><player a="1" b="2" c="3"/></SaveGame>`;
-  assert.equal(serializeXml(parseXml(xml)), xml.replace("/>", " />"));
+  assert.equal(serializeXml(parseXml(xml)), xml); // exact, incl. self-closing style
 });
 
 // ---------- core math ----------
@@ -156,7 +156,7 @@ test("weather edit", () => {
   assert.equal(e.weatherTomorrow, "Storm");
 });
 test("legacy numeric weather left untouched", () => {
-  const e = new SaveEditor(generateSampleSave().replace("<weatherForTomorrow>Rain</weatherForTomorrow>", "<weatherForTomorrow>1</weatherForTomorrow>"));
+  const e = new SaveEditor(generateSampleSave().replaceAll("<weatherForTomorrow>Rain</weatherForTomorrow>", "<weatherForTomorrow>1</weatherForTomorrow>"));
   assert.equal(e.setWeatherTomorrow("Storm"), false);
   assert.equal(e.weatherTomorrow, "1");
 });
@@ -169,12 +169,12 @@ test("date and farm edits clamp", () => {
 test("friendship read/edit/create", () => {
   const e = sample();
   assert.equal(e.friendshipEntries().find((f) => f.name === "Leah").status, "Dating");
-  e.setFriendshipPoints("Abigail", 2500);
-  assert.equal(e.friendshipEntries().find((f) => f.name === "Abigail").points, 2500);
+  e.setFriendshipPoints("Abigail", 2000);
+  assert.equal(e.friendshipEntries().find((f) => f.name === "Abigail").points, 2000);
   e.setFriendshipPoints("Wizard", 1000);
   assert.equal(e.friendshipEntries().find((f) => f.name === "Wizard").points, 1000);
   e.setFriendshipPoints("Abigail", 99999);
-  assert.equal(e.friendshipEntries().find((f) => f.name === "Abigail").points, 3749);
+  assert.equal(e.friendshipEntries().find((f) => f.name === "Abigail").points, 2249); // pre-bouquet candidate cap
 });
 test("inventory read", () => {
   const slots = sample().inventory();

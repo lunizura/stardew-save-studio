@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#14100c">
+<meta name="description" content="Edit your Stardew Valley save entirely in your browser. Farmer, skills, professions, relationships, inventory, bundles, quests, collections, farmhands and more. Your save file never leaves your device.">
 <title>Stardew Save Studio — in-browser Stardew Valley save editor</title>
-<meta name="description" content="Edit your Stardew Valley save entirely in your browser. Farmer, skills, professions, relationships, inventory, farm and more. Your save file never leaves your device.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
 :root{
   --bg:#14100c; --panel:#1e1812; --panel2:#28201a; --line:#3a2f24;
@@ -19,7 +24,7 @@ a{color:var(--accent)}
 header{padding:28px 24px 8px;max-width:1180px;margin:auto}
 h1{margin:0;font-size:34px;letter-spacing:.3px}
 h1 .star{color:var(--accent)}
-.tagline{color:var(--muted);margin:6px 0 0;max-width:720px}
+.tagline{color:var(--muted);margin:6px 0 0;max-width:760px}
 main{max-width:1180px;margin:auto;padding:16px 24px 60px}
 .drop{border:2px dashed var(--line);border-radius:var(--radius);padding:44px 24px;text-align:center;background:var(--panel)}
 .drop strong{font-size:19px}
@@ -31,29 +36,30 @@ main{max-width:1180px;margin:auto;padding:16px 24px 60px}
 .btn:disabled{opacity:.4;cursor:default}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
 .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:22px 0}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:0 0 12px}
 .card h3{margin:0 0 6px}.card p{margin:0;color:var(--muted)}
 .card ul{margin:8px 0 0;padding-left:18px;color:var(--muted)}
-code{background:var(--panel2);padding:1px 6px;border-radius:5px}
-#app{display:none;grid-template-columns:210px 1fr;gap:20px;align-items:start}
+code{background:var(--panel2);padding:1px 6px;border-radius:5px;word-break:break-all}
+#app{display:none;grid-template-columns:220px 1fr;gap:20px;align-items:start}
 .sidebar{position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
 .sidebar h2{font-size:17px;margin:0 0 2px}
 #save-meta{color:var(--muted);font-size:13px;margin:0 0 12px}
 .nav{display:flex;flex-direction:column;gap:4px}
-.nav button{text-align:left;background:none;border:0;color:var(--text);padding:9px 11px;border-radius:8px;cursor:pointer;font:inherit}
+.nav button{text-align:left;background:none;border:0;color:var(--text);padding:8px 11px;border-radius:8px;cursor:pointer;font:inherit}
 .nav button:hover{background:var(--panel2)}
 .nav button.active{background:var(--accent);color:#1c130a;font-weight:650}
 .nav small{float:right;opacity:.6}
 .chrome{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
 #diff-count{color:var(--accent2);font-size:13px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-height:60vh}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-height:60vh;min-width:0}
 .panel h2{margin-top:0}.panel h3{margin:26px 0 8px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
 .field{display:flex;flex-direction:column;gap:5px}
 .field span{color:var(--muted);font-size:13px}
 .field small,.hint{color:var(--muted);font-size:13px}
-input,select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
-input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+input,select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;max-width:100%}
+input[type=color]{padding:2px;height:42px;width:90px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .warn{border-left:4px solid var(--accent);background:var(--panel2);padding:9px 12px;border-radius:6px;margin:0 0 8px}
 .warn.error{border-color:var(--danger)}.warn.info{border-color:var(--accent2)}
 .skill{border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:0 0 12px;background:var(--panel2)}
@@ -64,6 +70,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .skill input[type=number]{width:96px}
 .prof{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .prof span{color:var(--muted);font-weight:650}.prof small{color:var(--muted)}
+.tbl-wrap{overflow-x:auto}
 .tbl{width:100%;border-collapse:collapse}
 .tbl th{text-align:left;color:var(--muted);font-size:13px;padding:8px;border-bottom:1px solid var(--line)}
 .tbl td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -83,43 +90,66 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .chip small{color:var(--muted)}
 .mono{font-family:ui-monospace,monospace;font-size:13px;word-break:break-word}
 .steps li{margin:6px 0}
+.bundle-slots{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.bundle-slots label{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:13px}
+.check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.check-grid label{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.palette{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;z-index:20;padding:8vh 16px}
+.palette.open{display:block}
+.palette-box{max-width:620px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.palette-box input{width:100%;font-size:17px}
+.palette-list{display:flex;flex-direction:column;gap:4px;margin-top:10px;max-height:55vh;overflow:auto}
+.palette-list button{text-align:left;background:none;border:0;color:var(--text);padding:10px;border-radius:8px;cursor:pointer;font:inherit}
+.palette-list button:hover,.palette-list button.active{background:var(--panel2)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--panel2);
   border:1px solid var(--accent2);color:var(--text);padding:11px 18px;border-radius:10px;opacity:0;
-  pointer-events:none;transition:.25s;z-index:9;max-width:90vw}
+  pointer-events:none;transition:.25s;z-index:30;max-width:90vw}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast.err{border-color:var(--danger)}
 footer{max-width:1180px;margin:auto;padding:0 24px 40px;color:var(--muted);font-size:13px}
-@media(max-width:760px){#app{grid-template-columns:1fr}.sidebar{position:static}}
+@media(max-width:760px){
+  #app{grid-template-columns:1fr}.sidebar{position:static}
+  header,main,footer{padding-left:14px;padding-right:14px}
+  h1{font-size:28px}.panel{padding:16px}.drop{padding:28px 14px}
+  .nav{display:grid;grid-template-columns:1fr 1fr}
+}
 </style>
 </head>
 <body>
 <header>
   <h1><span class="star">★</span> Stardew Save Studio</h1>
-  <p class="tagline">Edit your Stardew Valley save entirely in your browser — farmer, skills,
-  professions, relationships, inventory, farm and more. Your save file never leaves this device.</p>
+  <p class="tagline" id="tagline">Edit your Stardew Valley save entirely in your browser — farmer, skills,
+  professions, relationships, inventory, bundles, quests, collections, farmhands and more.
+  Your save file never leaves this device.</p>
+  <div class="row">
+    <button class="btn" id="btn-lang" type="button">Bahasa Indonesia</button>
+    <button class="btn" id="btn-palette" type="button">Command palette <small>Ctrl+K</small></button>
+  </div>
 </header>
 <main>
   <section id="landing">
     <div class="drop">
-      <strong>Drop your save file here</strong>
-      <p class="hint">The main file (named like <code>Robin_123456789</code>, no extension) and optionally
-      <code>SaveGameInfo</code> from the same folder — drop both together.</p>
+      <strong id="drop-title">Drop your save file here</strong>
+      <p class="hint" id="drop-hint">The main file (named like <code>Robin_123456789</code>, no extension) and optionally
+      <code>SaveGameInfo</code> from the same folder — drop both together. Android saves may end in <code>.bin</code>.</p>
       <div class="row" style="justify-content:center">
-        <button class="btn primary" id="btn-open">Choose save file…</button>
-        <button class="btn" id="btn-sample">Try the sample save</button>
+        <button class="btn primary" id="btn-open" type="button">Choose save file…</button>
+        <button class="btn" id="btn-sample" type="button">Try the sample save</button>
       </div>
       <input type="file" id="file-input" multiple hidden>
+      <input type="file" id="compare-input" hidden>
     </div>
     <div class="features">
-      <div class="card"><h3>Round-trip safe</h3><p>Unknown and modded nodes are preserved untouched.
-        Only the fields you edit change, with a diff review and one-click backup before export.</p></div>
-      <div class="card"><h3>Private by design</h3><p>Zero backend, zero uploads, zero tracking.
-        Parsing and editing happen locally in this tab.</p></div>
+      <div class="card"><h3>Round-trip safe</h3><p>Unknown and modded nodes, comments, CDATA, namespaces and
+        attribute order are preserved. Only fields you edit change, with diff review and backup before export.</p></div>
+      <div class="card"><h3>Private + offline</h3><p>Zero backend, zero uploads, zero tracking.
+        Installable as a PWA; after the first load it works offline. <code>file://</code> still works.</p></div>
       <div class="card"><h3>Where are my saves?</h3><p>
         Windows: <code>%appdata%\StardewValley\Saves</code><br>
-        macOS / Linux: <code>~/.config/StardewValley/Saves</code></p></div>
-      <div class="card"><h3>Undo everything</h3><p>Every edit is undoable (Ctrl+Z) until you export.
-        Validation warnings flag risky values before they reach your farm.</p></div>
+        macOS / Linux: <code>~/.config/StardewValley/Saves</code><br>
+        Android: <code>Android/data/com.chucklefish.stardewvalley/files/saves</code></p></div>
+      <div class="card"><h3>Health checker</h3><p>Find XP/level mismatches, friendship cap overflow,
+        duplicate entries, spouse/status mismatch, SaveGameInfo drift and more — with one-click fixes.</p></div>
     </div>
   </section>
 
@@ -127,22 +157,31 @@ footer{max-width:1180px;margin:auto;padding:0 24px 40px;color:var(--muted);font-
     <aside class="sidebar">
       <h2 id="save-title">Save</h2>
       <p id="save-meta"></p>
-      <nav class="nav">
-        <button data-section="farmer">Farmer <small>Alt+1</small></button>
-        <button data-section="skills">Skills <small>Alt+2</small></button>
-        <button data-section="relationships">Relationships <small>Alt+3</small></button>
-        <button data-section="inventory">Inventory <small>Alt+4</small></button>
-        <button data-section="farm">Farm &amp; world <small>Alt+5</small></button>
-        <button data-section="progress">Progress <small>Alt+6</small></button>
-        <button data-section="export">Review &amp; export <small>Alt+7</small></button>
+      <label class="field"><span id="farmer-picker-label">Editing farmer</span>
+        <select id="farmer-picker"></select>
+      </label>
+      <nav class="nav" id="main-nav" aria-label="Editor sections">
+        <button data-section="farmer" type="button">Farmer <small>Alt+1</small></button>
+        <button data-section="appearance" type="button">Appearance <small>Alt+2</small></button>
+        <button data-section="skills" type="button">Skills <small>Alt+3</small></button>
+        <button data-section="relationships" type="button">Relationships <small>Alt+4</small></button>
+        <button data-section="inventory" type="button">Inventory <small>Alt+5</small></button>
+        <button data-section="farm" type="button">Farm &amp; world <small>Alt+6</small></button>
+        <button data-section="progress" type="button">Progress <small>Alt+7</small></button>
+        <button data-section="collections" type="button">Collections <small>Alt+8</small></button>
+        <button data-section="health" type="button">Health check <small>Alt+9</small></button>
+        <button data-section="compare" type="button">Compare saves</button>
+        <button data-section="backups" type="button">Backups</button>
+        <button data-section="export" type="button">Review &amp; export</button>
       </nav>
       <div class="chrome">
-        <button class="btn" id="btn-undo">↩ Undo</button>
-        <button class="btn" id="btn-redo">↪ Redo</button>
+        <button class="btn" id="btn-undo" type="button">↩ Undo</button>
+        <button class="btn" id="btn-redo" type="button">↪ Redo</button>
         <span id="diff-count">no changes</span>
       </div>
       <div class="chrome">
-        <button class="btn" id="btn-sample2">Reload sample</button>
+        <button class="btn" id="btn-open2" type="button">Open another save</button>
+        <button class="btn" id="btn-sample2" type="button">Reload sample</button>
       </div>
     </aside>
     <div class="panel">
@@ -151,9 +190,15 @@ footer{max-width:1180px;margin:auto;padding:0 24px 40px;color:var(--muted);font-
     </div>
   </section>
 </main>
-<footer>Fan-made tool, not affiliated with ConcernedApe. Always keep a backup of your save folder.
-Shortcuts: Ctrl+Z / Ctrl+Y undo/redo · / search · Alt+1–7 sections.</footer>
-<div class="toast" id="toast"></div>
+<footer id="footer">Fan-made tool, not affiliated with ConcernedApe. Always keep a backup of your save folder.
+Shortcuts: Ctrl+K command palette · Ctrl+Z / Ctrl+Y undo/redo · / search · Alt+1–9 sections.</footer>
+<div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="palette-box">
+    <input id="palette-input" type="search" placeholder="Type a command or section…" autocomplete="off">
+    <div class="palette-list" id="palette-list"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 /*__BUNDLE__*/
 </script>

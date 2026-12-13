@@ -79,7 +79,7 @@ export const ITEMS = [
   ["(O)186","Large Milk","animal",true],["(O)436","Goat Milk","animal",true],
   ["(O)438","Large Goat Milk","animal",true],["(O)442","Duck Egg","animal",true],
   ["(O)444","Duck Feather","animal",true],["(O)440","Wool","animal",true],["(O)430","Truffle","animal",true],
-  ["(O)447","Rabbit's Foot","animal",true],["(O)305","Void Egg","animal",false],
+  ["(O)446","Rabbit's Foot","animal",true],["(O)447","Aged Roe","artisan",false],["(O)305","Void Egg","animal",false],
   ["(O)766","Slime","monster",false],["(O)767","Bat Wing","monster",false],
   ["(O)768","Solar Essence","monster",false],["(O)769","Void Essence","monster",false],
   ["(O)684","Bug Meat","monster",false],["(O)413","Blue Slime Egg","monster",false],
@@ -91,7 +91,8 @@ export const ITEMS = [
 ].map(([id, name, category, quality]) => ({ id, name, category, quality }));
 
 export const ITEM_CATEGORIES = [...new Set(ITEMS.map((i) => i.category))];
-export const itemById = (id) => ITEMS.find((i) => i.id === id) || null;
+const ITEM_BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
+export const itemById = (id) => ITEM_BY_ID.get(id) || null;
 
 export const BUNDLE_ROOMS = {
   "Crafts Room": ["Spring Foraging Bundle","Summer Foraging Bundle","Fall Foraging Bundle","Winter Foraging Bundle","Construction Bundle","Exotic Foraging Bundle"],
@@ -102,6 +103,7 @@ export const BUNDLE_ROOMS = {
   "Vault": ["2,500g Bundle","5,000g Bundle","10,000g Bundle","25,000g Bundle"],
 };
 
+// NOTE: names only — NOT in achievement-ID order. Use ACHIEVEMENTS for IDs.
 export const ACHIEVEMENT_NAMES = [
   "Greenhorn","Cowpoke","Homesteader","Millionaire","Legend","A Complete Collection",
   "A New Friend","Best Friends","The Beloved Farmer","Cliques","Networking","Popular",
@@ -148,4 +150,121 @@ export const PROFESSIONS = [
   { id: 28, name: "Acrobat", skill: "combat", level: 10, parent: 25, desc: "Cooldown on special moves cut in half." },
   { id: 29, name: "Desperado", skill: "combat", level: 10, parent: 25, desc: "Critical strikes are deadlier." },
 ];
-export const professionById = (id) => PROFESSIONS.find((p) => p.id === id) || null;
+const PROFESSION_BY_ID = new Map(PROFESSIONS.map((p) => [p.id, p]));
+export const professionById = (id) => PROFESSION_BY_ID.get(id) || null;
+
+// ---- v2 tables ----
+// Category codes written into synthesized/cloned Object nodes. The game
+// derives most per-item fields from Data/Objects on load; these keep the
+// serialized node plausible. Mapping is by catalog category (approximate
+// for a few items, e.g. fruit crops).
+export const CATEGORY_CODES = {
+  crop: -75, fruit: -79, artisan: -26, resource: -16, fish: -4, forage: -81,
+  mineral: -12, food: -7, seed: -74, animal: -5, monster: -28, misc: -2, ring: -96,
+};
+
+// Rings are (O) objects (verified object-ID list). Combined Ring is a
+// container item — excluded from the add catalog (special save format).
+export const RINGS = [
+  ["(O)516","Small Glow Ring"],["(O)517","Glow Ring"],["(O)518","Small Magnet Ring"],
+  ["(O)519","Magnet Ring"],["(O)520","Slime Charmer Ring"],["(O)521","Warrior Ring"],
+  ["(O)522","Vampire Ring"],["(O)523","Savage Ring"],["(O)524","Ring of Yoba"],
+  ["(O)525","Sturdy Ring"],["(O)526","Burglar's Ring"],["(O)527","Iridium Band"],
+  ["(O)528","Jukebox Ring"],["(O)529","Amethyst Ring"],["(O)530","Topaz Ring"],
+  ["(O)531","Aquamarine Ring"],["(O)532","Jade Ring"],["(O)533","Emerald Ring"],
+  ["(O)534","Ruby Ring"],["(O)801","Wedding Ring"],["(O)810","Crabshell Ring"],
+  ["(O)811","Napalm Ring"],["(O)839","Thorns Ring"],["(O)859","Lucky Ring"],
+  ["(O)860","Hot Java Ring"],["(O)861","Protection Ring"],["(O)862","Soul Sapper Ring"],
+  ["(O)863","Phoenix Ring"],["(O)887","Immunity Band"],["(O)888","Glowstone Ring"],
+].map(([id, name]) => ({ id, name, category: "ring", quality: false, kind: "object" }));
+
+// Equipment: added by cloning an existing node of the same xsi:type from
+// the save (never synthesized from scratch — tool/weapon node shapes carry
+// class-specific fields). IDs: tools follow the verified 1.6 pattern
+// (T)[Copper|Iron|Gold|Iridium]<Tool> (wiki Modding:Tools examples:
+// (T)GoldAxe, (T)IridiumAxe; base (T)Axe). Weapons from secondary ID lists
+// cross-checked with wiki names — flagged unverified in UI.
+const TOOL_BASES = [["Hoe","Hoe"],["Pickaxe","Pickaxe"],["Axe","Axe"],["WateringCan","Watering Can"]];
+export const TOOLS = [
+  ...TOOL_BASES.flatMap(([base, label]) => [
+    { id: `(T)${base}`, name: label },
+    { id: `(T)Copper${base}`, name: `Copper ${label}` },
+    { id: `(T)Iron${base}`, name: `Steel ${label}` },
+    { id: `(T)Gold${base}`, name: `Gold ${label}` },
+    { id: `(T)Iridium${base}`, name: `Iridium ${label}` },
+  ]),
+  { id: "(T)IridiumRod", name: "Iridium Rod" },
+  { id: "(T)MilkPail", name: "Milk Pail" },
+  { id: "(T)Shears", name: "Shears" },
+  { id: "(T)Pan", name: "Copper Pan" },
+].map((t) => ({ ...t, category: "tool", quality: false, kind: "tool", xmlType: t.id.includes("Rod") ? "FishingRod" : t.id.replace("(T)", "").replace(/^(Copper|Iron|Gold|Iridium)/, "") }));
+
+export const WEAPONS = [
+  { id: "(W)0", name: "Rusty Sword" },
+  { id: "(W)2", name: "Galaxy Dagger" },
+  { id: "(W)3", name: "Galaxy Hammer" },
+  { id: "(W)4", name: "Galaxy Sword" },
+  { id: "(W)62", name: "Infinity Blade" },
+].map((w) => ({ ...w, category: "weapon", quality: false, kind: "weapon", xmlType: "MeleeWeapon", unverified: true }));
+
+// Limited hats/boots: full ID tables could not be verified from public
+// sources, so only cross-checked examples are offered, flagged unverified
+// and added by cloning an existing Hat/Boots node.
+export const HATS = [
+  { id: "(H)0", name: "Cowboy Hat" },
+  { id: "(H)1", name: "Bowler Hat" },
+].map((h) => ({ ...h, category: "hat", quality: false, kind: "hat", xmlType: "Hat", unverified: true }));
+export const BOOTS = [
+  { id: "(B)504", name: "Sneakers" },
+].map((b) => ({ ...b, category: "boots", quality: false, kind: "boots", xmlType: "Boots", unverified: true }));
+
+export const EQUIPMENT = [...RINGS, ...TOOLS, ...WEAPONS, ...HATS, ...BOOTS];
+export const CATALOG = [...ITEMS.map((i) => ({ ...i, kind: "object" })), ...EQUIPMENT];
+const CATALOG_BY_ID = new Map(CATALOG.map((i) => [i.id, i]));
+export const catalogById = (id) => CATALOG_BY_ID.get(id) || null;
+export const CATALOG_CATEGORIES = [...new Set(CATALOG.map((i) => i.category))];
+
+// Achievement ID -> name, verified table (stardew.gs game-data database;
+// Full Shipment=34 cross-checked against wiki migration docs). IDs not in
+// this table (8,10,14,23,33,43,45+) are preserved untouched — their names
+// could not be verified from public sources, so they are not guessed.
+export const ACHIEVEMENTS = {
+  0:"Greenhorn",1:"Cowpoke",2:"Homesteader",3:"Millionaire",4:"Legend",
+  5:"A Complete Collection",6:"A New Friend",7:"Best Friends",9:"The Beloved Farmer",
+  11:"Cliques",12:"Networking",13:"Popular",15:"Cook",16:"Sous Chef",17:"Gourmet Chef",
+  18:"Moving Up",19:"Living Large",20:"D.I.Y.",21:"Artisan",22:"Craft Master",
+  24:"Fisherman",25:"Ol' Mariner",26:"Master Angler",27:"Mother Catch",28:"Treasure Trove",
+  29:"Gofer",30:"A Big Help",31:"Polyculture",32:"Monoculture",34:"Full Shipment",
+  35:"Well-Read",36:"Two Thumbs Up",37:"Blue Ribbon",38:"An Unforgettable Soup",
+  39:"Good Neighbors",40:"A Distant Shore",41:"Danger In The Deep",42:"Infinite Power",
+  44:"Perfection",
+};
+
+// Recipe name keys as stored in <cookingRecipes>/<craftingRecipes>.
+// Cooking: 81 (1.6.15). Crafting: 149 Perfection-counted (Wedding Ring
+// excluded). Wild-seed recipes are keyed "Wild Seeds (Sp)" etc.
+export const COOKING_RECIPES = ["Algae Soup","Artichoke Dip","Autumn's Bounty","Baked Fish","Banana Pudding","Bean Hotpot","Blackberry Cobbler","Blueberry Tart","Bread","Bruschetta","Carp Surprise","Cheese Cauliflower","Chocolate Cake","Chowder","Coleslaw","Complete Breakfast","Cookie","Crab Cakes","Cranberry Candy","Cranberry Sauce","Crispy Bass","Dish O' The Sea","Eggplant Parmesan","Escargot","Farmer's Lunch","Fiddlehead Risotto","Fish Stew","Fish Taco","Fried Calamari","Fried Eel","Fried Egg","Fried Mushroom","Fruit Salad","Ginger Ale","Glazed Yams","Hashbrowns","Ice Cream","Lobster Bisque","Lucky Lunch","Maki Roll","Mango Sticky Rice","Maple Bar","Miner's Treat","Moss Soup","Omelet","Pale Broth","Pancakes","Parsnip Soup","Pepper Poppers","Pink Cake","Pizza","Plum Pudding","Poi","Poppyseed Muffin","Pumpkin Pie","Pumpkin Soup","Radish Salad","Red Plate","Rhubarb Pie","Rice Pudding","Roasted Hazelnuts","Roots Platter","Salad","Salmon Dinner","Sashimi","Seafoam Pudding","Shrimp Cocktail","Spaghetti","Spicy Eel","Squid Ink Ravioli","Stir Fry","Strange Bun","Stuffing","Super Meal","Survival Burger","Tom Kha Soup","Tortilla","Triple Shot Espresso","Tropical Curry","Trout Soup","Vegetable Medley"];
+export const CRAFTING_RECIPES = ["Bee House","Cask","Cheese Press","Dehydrator","Fish Smoker","Keg","Loom","Mayonnaise Machine","Oil Maker","Preserves Jar","Bomb","Cherry Bomb","Mega Bomb","Fairy Dust","Monster Musk","Rain Totem","Treasure Totem","Warp Totem: Beach","Warp Totem: Desert","Warp Totem: Farm","Warp Totem: Island","Warp Totem: Mountains","Brick Floor","Cobblestone Path","Crystal Floor","Crystal Path","Gravel Path","Rustic Plank Floor","Stepping Stone Path","Stone Floor","Stone Walkway Floor","Straw Floor","Weathered Floor","Wood Floor","Wood Path","Bug Steak","Field Snack","Life Elixir","Oil of Garlic","Gate","Hardwood Fence","Iron Fence","Stone Fence","Wood Fence","Basic Fertilizer","Basic Retaining Soil","Deluxe Fertilizer","Deluxe Retaining Soil","Deluxe Speed-Gro","Hyper Speed-Gro","Quality Fertilizer","Quality Retaining Soil","Speed-Gro","Tree Fertilizer","Bait","Barbed Hook","Challenge Bait","Cork Bobber","Crab Pot","Deluxe Bait","Dressed Spinner","Magic Bait","Magnet","Quality Bobber","Sonar Bobber","Spinner","Trap Bobber","Treasure Hunter","Wild Bait","Drum Block","Flute Block","Tub o' Flowers","Wicked Statue","Barrel Brazier","Campfire","Carved Brazier","Gold Brazier","Iron Lamp-post","Jack-O-Lantern","Marble Brazier","Skull Brazier","Stone Brazier","Stump Brazier","Torch","Wood Lamp-post","Wooden Brazier","Anvil","Cookout Kit","Deluxe Scarecrow","Explosive Ammo","Farm Computer","Garden Pot","Hopper","Mini-Forge","Mini-Jukebox","Mini-Obelisk","Scarecrow","Staircase","Statue Of Blessings","Statue Of The Dwarf King","Tent Kit","Transmute (Au)","Transmute (Fe)","Bait Maker","Bone Mill","Charcoal Kiln","Crystalarium","Deluxe Worm Bin","Furnace","Geode Crusher","Heavy Furnace","Heavy Tapper","Lightning Rod","Mushroom Log","Ostrich Incubator","Recycling Machine","Seed Maker","Slime Egg-Press","Slime Incubator","Solar Panel","Tapper","Worm Bin","Glowstone Ring","Iridium Band","Ring of Yoba","Sturdy Ring","Thorns Ring","Warrior Ring","Ancient Seeds","Blue Grass Starter","Wild Seeds (Fa)","Fiber Seeds","Grass Starter","Mystic Tree Seed","Wild Seeds (Sp)","Wild Seeds (Su)","Tea Sapling","Wild Seeds (Wi)","Dark Sign","Stone Sign","Text Sign","Wood Sign","Iridium Sprinkler","Quality Sprinkler","Sprinkler","Big Chest","Big Stone Chest","Chest","Stone Chest"];
+
+// Wallet / Special Items & Powers boolean fields on Farmer. Field names
+// are the long-standing save element names; editor only toggles fields
+// already present or creates them on explicit user action.
+export const WALLET_ITEMS = [
+  ["hasRustyKey","Rusty Key"],["hasClubCard","Club Card"],["hasSpecialCharm","Special Charm"],
+  ["hasSkullKey","Skull Key"],["hasTownKey","Key To The Town"],["hasDarkTalisman","Dark Talisman"],
+  ["hasMagicInk","Magic Ink"],["canUnderstandDwarves","Dwarvish Translation Guide"],
+  ["hasMagnifyingGlass","Magnifying Glass"],["hasForestMagic","Forest Magic"],
+  ["bearsKnowledge","Bear's Knowledge"],["springOnionMastery","Spring Onion Mastery"],
+].map(([field, name]) => ({ field, name }));
+
+// Fallback bundle index -> room (bundleData in the save is authoritative
+// when present). Indices have real gaps (12, 18, 27-30 unused).
+export const BUNDLE_INDEX_ROOMS = [
+  [0,5,"Pantry"],[6,11,"Fish Tank"],[13,17,"Crafts Room"],[19,19,"Crafts Room"],
+  [20,22,"Boiler Room"],[23,26,"Vault"],[31,35,"Bulletin Board"],[36,36,"Abandoned JojaMart"],
+];
+export function bundleRoomForIndex(id) {
+  const n = Number(id);
+  for (const [lo, hi, room] of BUNDLE_INDEX_ROOMS) if (n >= lo && n <= hi) return room;
+  return "Unknown";
+}
